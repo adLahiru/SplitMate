@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Smartphone,
   MapPin,
   Plus,
   Wallet,
@@ -36,6 +37,7 @@ function App() {
     [busy, wait] = useState(false),
     [link, share] = useState(""),
     [archive, toggle] = useState(false);
+  const [googleUnavailable, setGoogleUnavailable] = useState(false);
   const googleButton = useRef<HTMLDivElement>(null);
   const trip = data?.trips.find((t) => t.trip === current);
   const s = trip && ledger(trip.entries);
@@ -90,12 +92,18 @@ function App() {
       });
     if (device) return;
     let alive = true;
+    setGoogleUnavailable(false);
+    function unavailable() {
+      if (alive) setGoogleUnavailable(true);
+    }
+    let observer: ResizeObserver | undefined;
     fetch("/api/sync")
       .then((r) => r.json())
       .then(({ client }) => {
-        if (!client || !alive) return;
+        if (!client || !alive) return unavailable();
         const script = document.createElement("script");
-        script.src = "https://accounts.google.com/gsi/client";
+        script.src = "https://accounts.google.com/gsi/client?hl=en";
+        script.onerror = unavailable;
         script.onload = () => {
           if (!alive || !googleButton.current) return;
           const gis = (
@@ -115,16 +123,30 @@ function App() {
             callback: ({ credential }: { credential: string }) =>
               run(() => start(credential)),
           });
-          gis.renderButton(googleButton.current, {
-            theme: "outline",
-            size: "large",
+          const host = googleButton.current;
+          let renderedWidth = 0;
+          observer = new ResizeObserver(() => {
+            const width = Math.min(host.clientWidth, 400);
+            if (!alive || !width || width === renderedWidth) return;
+            renderedWidth = width;
+            host.replaceChildren();
+            gis.renderButton(host, {
+              locale: "en",
+              text: "continue_with",
+              theme: "filled_blue",
+              size: "large",
+              shape: "pill",
+              width,
+            });
           });
+          observer.observe(host);
         };
         document.head.append(script);
       })
-      .catch(() => {});
+      .catch(unavailable);
     return () => {
       alive = false;
+      observer?.disconnect();
     };
   }, [subject, device, run, refresh, start]);
   function navigate(p: string) {
@@ -173,7 +195,7 @@ function App() {
   const home = !s && page !== "New";
   const [section, target] = page.split(":");
   return (
-    <main>
+    <main className={subject ? undefined : "welcome"}>
       <header>
         <div className="inline">
           {!home && (
@@ -204,7 +226,9 @@ function App() {
           </button>
         )}
       </header>
-      {subject && <div ref={googleButton} hidden={!error} />}
+      {subject && (
+        <div className="google-login" ref={googleButton} hidden={!error} />
+      )}
       {error && (
         <aside role="alert">
           {error}{" "}
@@ -223,24 +247,30 @@ function App() {
           <h1>
             Share the trip.
             <br />
-            Split the costs.
+            <span>Split the costs.</span>
           </h1>
           <p>
-            Track shared expenses, manage group cash and see who owes what in
-            Sri Lankan rupees.
+            Track expenses together and see who owes what in Sri Lankan rupees.
           </p>
-          <div ref={googleButton} />
-          <button
-            type="button"
-            className="primary"
-            onClick={() => run(() => start())}
-          >
-            Start on this device <ChevronRight />
-          </button>
-          <p>
-            Device-only trips stay in this browser. Shared trips require Google
-            sign-in.
-          </p>
+          <div className="login-options">
+            {googleUnavailable ? (
+              <small role="status">
+                Google sign-in is unavailable. Reconnect and reload to share
+                trips.
+              </small>
+            ) : (
+              <div className="google-login" ref={googleButton} />
+            )}
+            <div className="divider">or</div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => run(() => start())}
+            >
+              <Smartphone size={18} aria-hidden="true" /> Start on this device
+            </button>
+            <small>Device-only trips stay in this browser.</small>
+          </div>
         </>
       )}
       {data && (

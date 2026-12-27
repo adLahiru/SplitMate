@@ -81,3 +81,33 @@ test("Home Screen metadata and install icons identify SplitMate", async ({
     expect(actual).toBe(sizes);
   }
 });
+
+test.describe("English sign-in", () => {
+  test.use({ locale: "si-LK" });
+  test("requests English Google controls on a Sinhala phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 660 });
+    await page.route("**/api/sync", (route) =>
+      route.fulfill({ json: { client: "test-client" } }),
+    );
+    await page.route("https://accounts.google.com/gsi/client**", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: `const language=new URL(document.currentScript.src).searchParams.get('hl');
+window.google={accounts:{id:{initialize(){},renderButton(host,options){
+host.dataset.languages=language+','+options.locale
+host.dataset.label=options.text
+host.style.minWidth=options.width+'px'
+}}}}`,
+      }),
+    );
+    await page.goto("http://localhost:4191");
+    const button = page.locator(".google-login");
+    await expect(button).toHaveAttribute("data-languages", "en,en");
+    await expect(button).toHaveAttribute("data-label", "continue_with");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+  });
+});

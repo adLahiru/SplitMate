@@ -139,15 +139,70 @@ button:disabled {
   margin: 22px 0;
   aspect-ratio: 660/252;
 }
-main > .scene {
-  margin: 40px 0 28px;
-}
-main > h1 {
-  font-size: clamp(2rem, 9vw, 3.3rem);
-}
-main > p:last-child {
-  font-size: 0.84rem;
+.welcome {
+  max-width: 500px;
+  min-height: 100svh;
   text-align: center;
+  padding-block: max(24px, env(safe-area-inset-top))
+    max(28px, env(safe-area-inset-bottom));
+}
+.welcome header {
+  justify-content: center;
+  margin-bottom: clamp(20px, 4svh, 44px);
+}
+.welcome .scene {
+  margin: 0 auto clamp(24px, 4svh, 40px);
+  border-radius: 26px;
+}
+.welcome h1 {
+  font-size: clamp(2rem, 9.4vw, 2.9rem);
+  line-height: 1.12;
+}
+.welcome h1 span {
+  color: var(--blue);
+}
+.welcome > p {
+  max-width: 34ch;
+  margin: 16px auto clamp(24px, 4svh, 40px);
+}
+.login-options,
+.google-login {
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+.google-login:not([hidden]) {
+  min-height: 40px;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.84rem;
+  margin: 16px 0;
+  color: var(--muted);
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.google-login:empty + .divider {
+  visibility: hidden;
+}
+.login-options button {
+  width: 100%;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 0.91rem;
+}
+.login-options small {
+  margin-top: 12px;
+  font-weight: 500;
 }
 section,
 details,
