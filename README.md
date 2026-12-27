@@ -6,12 +6,12 @@ Mobile-first LKR expense sharing for small trips. Every verified Google account 
 
 Use Node 22, npm and Chrome. Install dependencies with `npm ci`. Set these values in the ignored `.env` for shared trips.
 
-| Key                               | Used for                                                                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `NEON`                            | Server-only PostgreSQL 15+ connection URL with TLS                                                                             |
-| `CLIENT_ID` or `GOOGLE_CLIENT_ID` | Google web application client ID. Register `http://localhost:5173` and the production origin as authorized JavaScript origins. |
+| Key                | Used for                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`     | Server-only PostgreSQL 15+ connection URL with TLS                                                                             |
+| `GOOGLE_CLIENT_ID` | Google web application client ID. Register `http://localhost:5173` and the production origin as authorized JavaScript origins. |
 
-Run `npm run migrate` once per database, then `npm run dev`. Open [Splitra locally](http://localhost:5173). The Google button requests an ID token. The server verifies its audience, signature and verified email. No Google client secret is required. Sign in again after reload or token expiration to sync.
+Run `npm run migrate` once per database, then `npm run dev`. Open [Splitra locally](http://localhost:5173). The Google button requests an ID token. The server verifies its audience, signature and verified email. The app does not read `GOOGLE_CLIENT_SECRET`. Keep deployment tokens in GitHub Actions secrets only. Sign in again after reload or token expiration to sync.
 
 Device-only mode works without credentials. Its trips stay separate from shared trips. Clearing browser storage removes local trips and unsynced edits. Export JSON before clearing storage. Treat exports as private.
 
@@ -25,7 +25,7 @@ The event log is authoritative. The API serializes writes per trip and updates r
 
 Run `npm run check` for formatting, Biome, strict TypeScript, calculation and embedded PostgreSQL tests, production build and the Chrome offline test. CI verifies commits in each push and pull request, audits runtime dependencies and uploads the built client. The server API also needs deployment.
 
-For production, use a Vercel project with the Vite preset, `npm run build` and output directory `dist`. Set `NEON` and `CLIENT_ID` in Vercel production. Configure GitHub Actions secrets `NEON`, `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Enable the repository variable `DEPLOY_ENABLED=true` after confirming free hosting eligibility. Use the workflow as the sole production deployment path. It applies migrations and deploys after successful checks on main.
+For production, use a Vercel project with the Vite preset, `npm run build` and output directory `dist`. Set `DATABASE_URL` and `GOOGLE_CLIENT_ID` in Vercel production. Configure GitHub Actions secrets `DATABASE_URL`, `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Enable the repository variable `DEPLOY_ENABLED=true` after confirming free hosting eligibility. Use the workflow as the sole production deployment path. It applies migrations and deploys after successful checks on main.
 
 ## Pilot checklist
 

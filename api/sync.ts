@@ -5,7 +5,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { ledger, command, check, type Entry } from "../ledger.js";
-const pool = new Pool({ connectionString: process.env.NEON, max: 3 });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
 const google = new OAuth2Client();
 const digest = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -192,9 +192,9 @@ export default async function handler(
 ) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json");
-  const client = process.env.GOOGLE_CLIENT_ID || process.env.CLIENT_ID;
+  const client = process.env.GOOGLE_CLIENT_ID;
   if (req.method === "GET") return res.end(JSON.stringify({ client }));
-  if (!client || !process.env.NEON || req.method !== "POST")
+  if (!client || !process.env.DATABASE_URL || req.method !== "POST")
     return res.writeHead(503).end();
   const ticket = await google
     .verifyIdToken({

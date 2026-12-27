@@ -1,9 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pg from "pg";
-if (!process.env.NEON) throw Error("Set NEON before running migrations");
+if (!process.env.DATABASE_URL)
+  throw Error("Set DATABASE_URL before running migrations");
 const db = new pg.Client({
-  connectionString: process.env.NEON,
+  connectionString: process.env.DATABASE_URL,
   connectionTimeoutMillis: 10000,
 });
 try {
