@@ -1,3 +1,4 @@
+import { project } from "../projection.js";
 import { Pool, type PoolClient } from "pg";
 import { OAuth2Client } from "google-auth-library";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -134,7 +135,8 @@ from split_member m join split_trip t on t.id=m.trip where m.active and m.subjec
     }
     check(q.base === t.revision, "Revision changed. Review your edit.");
   }
-  ledger([...entries, entry]);
+  const state = ledger([...entries, entry]);
+  await project(rows, trip, entry, state);
   const c = entry.c;
   if (c.type === "create" || c.type === "guest" || c.type === "join") {
     if (c.type === "join" && c.guest)

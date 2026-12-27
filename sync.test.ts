@@ -7,7 +7,8 @@ import { execute } from "./api/sync";
 test("private invite, replay, stale write and unauthorized access", async () => {
   const db = new PGlite();
   try {
-    await db.exec(readFileSync("schema.sql", "utf8"));
+    await db.exec(readFileSync("migrations/001_trips.sql", "utf8"));
+    await db.exec(readFileSync("migrations/002_ledger.sql", "utf8"));
     const trip = randomUUID();
     const run = (input: unknown, user = "a") =>
       db.transaction((tx) =>
@@ -52,6 +53,27 @@ test("private invite, replay, stale write and unauthorized access", async () => 
       ),
     );
     assert.equal((await run({ action: "list" })).trips?.[0].entries.length, 3);
+    const post = (base: number, c: unknown) =>
+      run({ ...save, base, id: randomUUID(), c });
+    const round = randomUUID();
+    await run({
+      ...save,
+      id: round,
+      base: 3,
+      c: { type: "round", label: "Cash", targets: { [trip]: 100 } },
+    });
+    await post(4, { type: "receipt", member: trip, round, amount: 100 });
+    await post(5, {
+      type: "bill",
+      label: "Tea",
+      paid: { fund: 100 },
+      parts: { [trip]: 1 },
+      mode: "Equal",
+    });
+    assert.deepEqual(
+      (await db.query("select amount::int as n from split_share")).rows[0],
+      { n: 100 },
+    );
   } finally {
     await db.close();
   }
