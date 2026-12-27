@@ -6,10 +6,10 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Check each revision
@@ -35,7 +35,7 @@ jobs:
             npm run check
           fi
           npm audit --omit=dev --audit-level=high
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: hashFiles('dist/index.html') != ''
         with:
           name: splitra
@@ -46,15 +46,25 @@ jobs:
     runs-on: ubuntu-latest
     concurrency: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci
       - run: npm run migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - run: npx --yes vercel@50.1.6 deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Verify project and deploy Splitra
+        run: |
+          node --input-type=module <<'JS'
+          const { VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID } = process.env;
+          const project = await fetch(`https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}`, {
+            headers: { authorization: `Bearer ${VERCEL_TOKEN}` }
+          });
+          if (!project.ok) throw Error(`Vercel project check failed with HTTP ${project.status}`);
+          if ((await project.json()).name !== "splitra") throw Error("Unexpected Vercel project");
+          JS
+          npx --yes vercel@69.10.0 deploy --prod --yes --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
