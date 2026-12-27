@@ -6,7 +6,7 @@
     "test": "tsx --test *.test.ts",
     "build": "vite build && node worker.mjs",
     "dev": "vite",
-    "check": "prettier --check . && biome lint --skip=correctness/useQwikValidLexicalScope --max-diagnostics=50 . && tsc && npm test && npm run build"
+    "check": "prettier --check . && biome lint --skip=correctness/useQwikValidLexicalScope . && tsc && npm test && npm run build && playwright test"
   },
   "keywords": [],
   "author": "",

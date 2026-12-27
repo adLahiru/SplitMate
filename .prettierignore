@@ -1,3 +1,5 @@
 dist
 package-lock.json
 Splitra-Plan.md
+test-results
+playwright-report
