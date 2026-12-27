@@ -2,6 +2,15 @@
 
 Mobile-first LKR expense sharing for small trips. Every verified Google account can create a private trip. Invites grant access to one trip. Guest claims require an owner-issued link bound to a specific Google email.
 
+## Install on a phone
+
+Open [Splitra](https://splitra-nine.vercel.app) online. The web deployment serves both platforms. No app store account is needed.
+
+- On iPhone, open Safari, choose Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.
+- On Android, open Chrome, choose the menu, then Add to Home screen and Install. Some versions show Install app directly.
+
+Open the installed app online first and sign in there before taking it offline. Device-only trips are tied to the browser storage where you created them.
+
 ## Run locally
 
 Use Node 22, npm and Chrome. Install dependencies with `npm ci`. Set these values in the ignored `.env` for shared trips.
