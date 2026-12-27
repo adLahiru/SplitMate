@@ -11,11 +11,15 @@ const digest = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 const request = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
-  z.object({ action: z.literal("join"), token: z.string() }),
+  z.object({
+    action: z.literal("join"),
+    token: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   z.object({
     action: z.literal("invite"),
     trip: z.uuid(),
     guest: z.uuid().optional(),
+    email: z.email().optional(),
   }),
   z.object({ action: z.literal("revoke"), trip: z.uuid() }),
   z.object({
@@ -31,6 +35,7 @@ export async function execute(
   input: unknown,
   subject: string,
   name: string,
+  email: string,
 ) {
   const q = request.parse(input);
   async function rows(sql: string, ...values: unknown[]) {
@@ -45,11 +50,18 @@ from split_member m join split_trip t on t.id=m.trip where m.active and m.subjec
     );
     return { trips, subject, name, admitted: true };
   }
-  const token = q.action === "join" ? digest(q.token) : "";
+  const token =
+    q.action === "join"
+      ? [digest(q.token), digest(q.token + "|" + email.toLowerCase())]
+      : [];
   const trip =
     q.action === "join"
-      ? (await rows("select trip from split_invite where digest=$1", token))[0]
-          ?.trip
+      ? (
+          await rows(
+            "select trip from split_invite where digest=any($1::text[])",
+            token,
+          )
+        )[0]?.trip
       : q.trip;
   check(trip, "Invalid invitation");
   if (q.action === "save" && q.c.type === "create") {
@@ -77,10 +89,12 @@ from split_member m join split_trip t on t.id=m.trip where m.active and m.subjec
   let entry: Entry;
   if (q.action === "join") {
     const [invite] = await rows(
-      `delete from split_invite i where digest=$1 and expires>now() and exists(select 1 from split_member m where m.trip=i.trip and m.id=i.issuer and active) returning guest`,
+      `delete from split_invite i where digest=any($1::text[]) and expires>now() and exists(select 1 from split_member m where m.trip=i.trip and m.id=i.issuer and active) returning guest,issuer`,
       token,
     );
     check(invite && !member, "Invitation expired or already joined");
+    if (invite.guest)
+      check(ledger(entries).owner === invite.issuer, "Owner approval required");
     entry = {
       id: randomUUID(),
       actor: invite.guest || randomUUID(),
@@ -112,10 +126,11 @@ from split_member m join split_trip t on t.id=m.trip where m.active and m.subjec
               s.people[q.guest]?.active &&
               s.people[q.guest].guest)),
       );
+      check(!q.guest || q.email, "Confirm the Google email for this guest");
       const secret = randomBytes(32).toString("hex");
       await rows(
         "insert into split_invite(digest,trip,issuer,guest) values($1,$2,$3,$4)",
-        digest(secret),
+        digest(q.guest ? secret + "|" + q.email?.toLowerCase() : secret),
         trip,
         actor,
         q.guest ?? null,
@@ -193,7 +208,13 @@ export default async function handler(
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
-    const result = await execute(db, req.body, user.sub, user.name || "Member");
+    const result = await execute(
+      db,
+      req.body,
+      user.sub,
+      user.name || "Member",
+      user.email,
+    );
     await db.query("COMMIT");
     res.end(JSON.stringify(result));
   } catch (error) {

@@ -17,6 +17,7 @@ test("private invite, replay, stale write and unauthorized access", async () => 
           input,
           user,
           user,
+          user + "@example.com",
         ),
       );
     const create = {
@@ -74,6 +75,15 @@ test("private invite, replay, stale write and unauthorized access", async () => 
       (await db.query("select amount::int as n from split_share")).rows[0],
       { n: 100 },
     );
+    const claim = await run({
+      action: "invite",
+      trip,
+      guest: save.id,
+      email: "d@example.com",
+    });
+    await assert.rejects(run({ action: "join", token: claim.token }, "c"));
+    await run({ action: "join", token: claim.token }, "d");
+    assert.equal((await run({ action: "list" }, "d")).trips?.[0].me, save.id);
   } finally {
     await db.close();
   }

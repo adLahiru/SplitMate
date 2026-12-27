@@ -147,7 +147,16 @@ function App() {
     });
   function inviteMember(guest?: string) {
     void run(async () => {
-      const { token } = await api({ action: "invite", trip: current, guest });
+      const email = guest
+        ? prompt("Approve this guest’s Google email")?.trim()
+        : undefined;
+      if (guest && !email) return;
+      const { token } = await api({
+        action: "invite",
+        trip: current,
+        guest,
+        email,
+      });
       const url = location.origin + "/?invite=" + token;
       share(url);
       if (navigator.share) await navigator.share({ url });
@@ -182,6 +191,7 @@ function App() {
         {data && (
           <button
             type="button"
+            disabled={busy}
             aria-label="Sign out"
             onClick={() => {
               logout();
@@ -194,7 +204,7 @@ function App() {
           </button>
         )}
       </header>
-      <div ref={googleButton} hidden={!!subject && !error} />
+      {subject && <div ref={googleButton} hidden={!error} />}
       {error && (
         <aside role="alert">
           {error}{" "}
@@ -219,6 +229,7 @@ function App() {
             Track shared expenses, manage group cash and see who owes what in
             Sri Lankan rupees.
           </p>
+          <div ref={googleButton} />
           <button
             type="button"
             className="primary"
