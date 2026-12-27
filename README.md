@@ -4,12 +4,38 @@ Mobile-first LKR expense sharing for small trips. Every verified Google account 
 
 ## Install on a phone
 
-Open [Splitra](https://splitra-nine.vercel.app) online. The web deployment serves both platforms. No app store account is needed.
+[Open Splitra](https://splitra-nine.vercel.app) on your phone while connected to the internet. Splitra is a web app. You can install it from your browser without an app store or developer account.
 
-- On iPhone, open Safari, choose Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.
-- On Android, open Chrome, choose the menu, then Add to Home screen and Install. Some versions show Install app directly.
+### iPhone (iOS) · Safari
 
-Open the installed app online first and sign in there before taking it offline. Device-only trips are tied to the browser storage where you created them.
+1. Open [splitra-nine.vercel.app](https://splitra-nine.vercel.app) in **Safari**.
+2. Tap **Share** (the square with an upward arrow). In the compact layout, tap **More (…)** first.
+3. Scroll down and tap **Add to Home Screen**. If it is missing, scroll to **Edit Actions** and add it.
+4. Keep the name **Splitra**, turn on **Open as Web App** if shown, then tap **Add**.
+5. Return to the Home Screen and tap **Splitra**.
+
+See [Apple’s Safari instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios).
+
+### Android · Chrome
+
+1. Open [splitra-nine.vercel.app](https://splitra-nine.vercel.app) in **Chrome**.
+2. Tap **More (⋮)** next to the address bar.
+3. Choose **Install and create shortcut → Install**. Depending on your Chrome version, you may see **Add to Home screen → Install** or **Install app**.
+4. Confirm the installation and open **Splitra** from your Home screen or app drawer.
+
+If you opened a link inside a messaging app, open it in Chrome first. You can also use Splitra directly in Chrome. See [Google’s Android instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).
+
+### Set up your first trip
+
+- **Create a shared trip.** Sign in with Google in the installed app. Tap **New trip**, enter a name and travel date, then tap **Create trip**. Open **People** to invite friends or add guests.
+- **Join a friend’s trip.** Open the invitation link while online, sign in with Google and tap **Accept invitation**. If the link opened in a browser, open the installed app, sign in with the same account and tap **Sync** (the circular arrows).
+- **Use one phone only.** Choose **Start on this device**. These trips stay in that browser or installed app. Signing in later does not upload them.
+
+### Before going offline
+
+Open your shared trip online, tap **Sync** and check **Last sync**. Try reopening the app in airplane mode before you travel. Once connected again, open Splitra, sign in again if prompted and tap **Sync**. If edits are still pending, open **Review pending edits**.
+
+**Keep your data safe.** Clearing site data can erase device-only trips and unsynced changes. Use **Export JSON** to save a private copy before clearing storage. Splitra cannot import that file yet.
 
 ## Run locally
 
