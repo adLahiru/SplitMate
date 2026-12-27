@@ -132,7 +132,7 @@ Installed iPhone PWA (React + TypeScript + Vite)
 Google → server-verified OpenID Connect → verified session at API
 ~~~
 
-Use a service worker to cache the interface, JavaScript, CSS, database worker and SQLite WebAssembly files. Test a cold launch in airplane mode before relying on the app. Prototype persistent SQLite storage on the group's actual iPhones first. If unreliable, use IndexedDB through Dexie for the same local records and queue. Cloud data remains relational.
+Use a service worker to cache the interface, JavaScript, CSS, fonts and illustrations. Test a cold launch in airplane mode before relying on the app. Verify IndexedDB persistence on the group’s actual iPhones. Cloud data remains relational.
 
 Start with Postgres and Google Identity Services enabled. Configure Google OAuth credentials for the deployed app. Use a small server-side API on the same free personal hosting deployment as the PWA, subject to its limits. Keep database credentials exclusively on the server. Check trip access on every read and write. A successful Google login alone grants no trip access.
 
@@ -140,7 +140,7 @@ Start with Postgres and Google Identity Services enabled. Configure Google OAuth
 
 ## 6. Relational database schema
 
-Logical design for review. SQL migrations come after approval. The app generates UUIDs offline. Use PostgreSQL UUID, BIGINT for cents, DATE for trip day and TIMESTAMPTZ for event times. Use integer cents in SQLite and serialize large amounts safely across the API. Require non-null fields unless marked with a question mark. PK means primary key and FK means foreign key.
+Logical model. See migrations/ for the physical schema. The app generates UUIDs offline. Use PostgreSQL UUID, BIGINT for cents, DATE for trip day and TIMESTAMPTZ for event times. Use integer cents in IndexedDB and serialize large amounts safely across the API. Require non-null fields unless marked with a question mark. PK means primary key and FK means foreign key.
 
 ### Identity and trips
 
@@ -254,7 +254,7 @@ Proposed API surface uses GET /trips for authorized IDs and revisions, GET /trip
 
 ## 11. Implementation decisions (supersede earlier proposals)
 
-Start with the IndexedDB fallback for reload-safe local queues and direct Google identity verification on the server. Use a per-trip append-only operation log for replay, audit, and conflict detection. Store membership and invitations relationally. Rebuild derived balances from accepted commands. The logical tables in section 6 describe the eventual reporting model. Keep the original command as a deliberate denormalized JSON document, never a mutable balance. Use safe integer limits with BigInt intermediates.
+Start with the IndexedDB fallback for reload-safe local queues and direct Google identity verification on the server. Use a per-trip append-only operation log for replay, audit, and conflict detection. Store membership and invitations relationally. Rebuild derived balances from accepted commands. Write normalized bill, payment, share, collection, target and transfer rows alongside each accepted event in the same transaction. Keep the original command as a deliberate denormalized JSON document, never a mutable balance. Use safe integer limits with BigInt intermediates.
 
 | Technique | Decision and verification |
 | --- | --- |

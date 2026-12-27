@@ -5,7 +5,7 @@
   "scripts": {
     "test": "tsx --test *.test.ts",
     "build": "vite build && node worker.mjs",
-    "dev": "vite",
+    "dev": "node --env-file-if-exists=.env --import tsx dev.ts",
     "check": "prettier --check . && biome lint --skip=correctness/useQwikValidLexicalScope . && tsc && npm test && npm run build && playwright test",
     "migrate": "node --env-file-if-exists=.env migrate.mjs"
   },

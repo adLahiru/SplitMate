@@ -21,6 +21,7 @@ jobs:
           range="$HEAD_SHA"
           if [[ "$BASE" != 0000000000000000000000000000000000000000 ]]; then range="$BASE..$HEAD_SHA"; fi
           for sha in $(git rev-list --reverse "$range"); do
+            git clean -fdX
             git checkout --detach "$sha"
             git show --check --format=short "$sha"
             if test -f package-lock.json; then
@@ -28,9 +29,11 @@ jobs:
               npm run check
             fi
           done
-          git checkout --detach "$GITHUB_SHA"
-          npm ci
-          npm run check
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            git checkout --detach "$GITHUB_SHA"
+            npm ci
+            npm run check
+          fi
           npm audit --omit=dev --audit-level=high
       - uses: actions/upload-artifact@v4
         if: hashFiles('dist/index.html') != ''
@@ -48,4 +51,11 @@ jobs:
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run migrate
+        env:
+          NEON: ${{ secrets.NEON }}
       - run: npx --yes vercel@50.1.6 deploy --prod --token="$VERCEL_TOKEN"
