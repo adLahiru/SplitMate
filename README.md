@@ -1,18 +1,18 @@
-# Splitra
+# SplitMate
 
 Mobile-first LKR expense sharing for small trips. Every verified Google account can create a private trip. Invites grant access to one trip. Guest claims require an owner-issued link bound to a specific Google email.
 
 ## Install on a phone
 
-[Open Splitra](https://splitra-nine.vercel.app) on your phone while connected to the internet. Splitra is a web app. You can install it from your browser without an app store or developer account.
+[Open SplitMate](https://splitra-nine.vercel.app) on your phone while connected to the internet. SplitMate is a web app. You can install it from your browser without an app store or developer account.
 
 ### iPhone (iOS) · Safari
 
 1. Open [splitra-nine.vercel.app](https://splitra-nine.vercel.app) in **Safari**.
 2. Tap **Share** (the square with an upward arrow). In the compact layout, tap **More (…)** first.
 3. Scroll down and tap **Add to Home Screen**. If it is missing, scroll to **Edit Actions** and add it.
-4. Keep the name **Splitra**, turn on **Open as Web App** if shown, then tap **Add**.
-5. Return to the Home Screen and tap **Splitra**.
+4. Keep the name **SplitMate**, turn on **Open as Web App** if shown, then tap **Add**.
+5. Return to the Home Screen and tap **SplitMate**.
 
 See [Apple’s Safari instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios).
 
@@ -21,9 +21,9 @@ See [Apple’s Safari instructions](https://support.apple.com/guide/iphone/iphea
 1. Open [splitra-nine.vercel.app](https://splitra-nine.vercel.app) in **Chrome**.
 2. Tap **More (⋮)** next to the address bar.
 3. Choose **Install and create shortcut → Install**. Depending on your Chrome version, you may see **Add to Home screen → Install** or **Install app**.
-4. Confirm the installation and open **Splitra** from your Home screen or app drawer.
+4. Confirm the installation and open **SplitMate** from your Home screen or app drawer.
 
-If you opened a link inside a messaging app, open it in Chrome first. You can also use Splitra directly in Chrome. See [Google’s Android instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).
+If you opened a link inside a messaging app, open it in Chrome first. You can also use SplitMate directly in Chrome. See [Google’s Android instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).
 
 ### Set up your first trip
 
@@ -33,9 +33,9 @@ If you opened a link inside a messaging app, open it in Chrome first. You can al
 
 ### Before going offline
 
-Open your shared trip online, tap **Sync** and check **Last sync**. Try reopening the app in airplane mode before you travel. Once connected again, open Splitra, sign in again if prompted and tap **Sync**. If edits are still pending, open **Review pending edits**.
+Open your shared trip online, tap **Sync** and check **Last sync**. Try reopening the app in airplane mode before you travel. Once connected again, open SplitMate, sign in again if prompted and tap **Sync**. If edits are still pending, open **Review pending edits**.
 
-**Keep your data safe.** Clearing site data can erase device-only trips and unsynced changes. Use **Export JSON** to save a private copy before clearing storage. Splitra cannot import that file yet.
+**Keep your data safe.** Clearing site data can erase device-only trips and unsynced changes. Use **Export JSON** to save a private copy before clearing storage. SplitMate cannot import that file yet.
 
 ## Run locally
 
@@ -46,7 +46,7 @@ Use Node 22, npm and Chrome. Install dependencies with `npm ci`. Set these value
 | `DATABASE_URL`     | Server-only PostgreSQL 15+ connection URL with TLS                                                                             |
 | `GOOGLE_CLIENT_ID` | Google web application client ID. Register `http://localhost:5173` and the production origin as authorized JavaScript origins. |
 
-Run `npm run migrate` once per database, then `npm run dev`. Open [Splitra locally](http://localhost:5173). The Google button requests an ID token. The server verifies its audience, signature and verified email. The app does not read `GOOGLE_CLIENT_SECRET`. Keep deployment tokens in GitHub Actions secrets only. Sign in again after reload or token expiration to sync.
+Run `npm run migrate` once per database, then `npm run dev`. Open [SplitMate locally](http://localhost:5173). The Google button requests an ID token. The server verifies its audience, signature and verified email. The app does not read `GOOGLE_CLIENT_SECRET`. Keep deployment tokens in GitHub Actions secrets only. Sign in again after reload or token expiration to sync.
 
 Device-only mode works without credentials. Its trips stay separate from shared trips. Clearing browser storage removes local trips and unsynced edits. Export JSON before clearing storage. Treat exports as private.
 
@@ -54,7 +54,7 @@ Device-only mode works without credentials. Its trips stay separate from shared 
 
 Apply immutable SQL files in [migrations](migrations) in filename order with `npm run migrate`. A transaction-scoped advisory lock serializes runs. The runner checks recorded checksums before applying new files. Back up before upgrading a populated project. Use a new forward migration to correct an applied migration.
 
-The event log is authoritative. The API serializes writes per trip and updates relational tables in the same transaction. The server derives the member from the verified subject. Never give browsers database credentials. See [implementation decisions](Splitra-Plan.md#11-implementation-decisions-supersede-earlier-proposals).
+The event log is authoritative. The API serializes writes per trip and updates relational tables in the same transaction. The server derives the member from the verified subject. Never give browsers database credentials. See [implementation decisions](SplitMate-Plan.md#11-implementation-decisions-supersede-earlier-proposals).
 
 ## Checks and deployment
 

@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 const files = [
   "/",
   "/icon.svg",
+  "/apple-touch-icon.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable.png",
   "/hills.svg",
   "/app.webmanifest",
   ...readdirSync("dist/assets").map((x) => "/assets/" + x),

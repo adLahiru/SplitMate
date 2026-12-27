@@ -38,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: hashFiles('dist/index.html') != ''
         with:
-          name: splitra
+          name: splitmate
           path: dist
   deploy:
     needs: quality
@@ -54,7 +54,7 @@ jobs:
       - run: npm run migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - name: Verify project and deploy Splitra
+      - name: Verify project and deploy SplitMate
         run: |
           node --input-type=module <<'JS'
           const { VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID } = process.env;

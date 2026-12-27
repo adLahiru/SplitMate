@@ -23,5 +23,5 @@ createServer(async (req, res) => {
     res.end();
   }
 }).listen(5173, "localhost", () =>
-  console.log("Splitra at http://localhost:5173"),
+  console.log("SplitMate at http://localhost:5173"),
 );

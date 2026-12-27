@@ -1,8 +1,8 @@
-# Splitra | Trip expense app
+# SplitMate | Trip expense app
 
 **Implementation plan v0.2 · 27 December 2026**
 
-Splitra helps a small group answer three questions on a trip. Who paid? Who shares the cost? How much should each person send or receive now?
+SplitMate helps a small group answer three questions on a trip. Who paid? Who shares the cost? How much should each person send or receive now?
 
 ## 1. Decisions to review first
 

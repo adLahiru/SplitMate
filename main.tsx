@@ -186,7 +186,7 @@ function App() {
             </button>
           )}
           <img width="34" height="34" src="/icon.svg" alt="" />
-          Splitra
+          SplitMate
         </div>
         {data && (
           <button
@@ -272,7 +272,7 @@ function App() {
                         type: "application/json",
                       }),
                     );
-                    a.download = "splitra.json";
+                    a.download = "splitmate.json";
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
                   })

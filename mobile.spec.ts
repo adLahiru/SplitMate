@@ -44,3 +44,40 @@ test("mobile trip survives airplane mode and settles", async ({
     ).toBeLessThanOrEqual(width);
   }
 });
+
+test("Home Screen metadata and install icons identify SplitMate", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:4191");
+  await expect(page).toHaveTitle("SplitMate");
+  await expect(
+    page.locator('meta[name="apple-mobile-web-app-title"]'),
+  ).toHaveAttribute("content", "SplitMate");
+  const apple = await page
+    .locator('link[rel="apple-touch-icon"]')
+    .getAttribute("href");
+  const manifest = await page.evaluate(async () =>
+    (await fetch("/app.webmanifest")).json(),
+  );
+  expect(manifest.name).toBe("SplitMate");
+  expect(manifest.short_name).toBe("SplitMate");
+  expect(manifest.icons).toEqual(
+    expect.arrayContaining(
+      ["192x192", "512x512"].map((sizes) =>
+        expect.objectContaining({ sizes, purpose: "any" }),
+      ),
+    ),
+  );
+  for (const { src, sizes } of [
+    ...manifest.icons,
+    { src: apple, sizes: "180x180" },
+  ]) {
+    const actual = await page.evaluate(async (url: string) => {
+      const icon = new Image();
+      icon.src = url;
+      await icon.decode();
+      return [icon.naturalWidth, icon.naturalHeight].join("x");
+    }, src);
+    expect(actual).toBe(sizes);
+  }
+});
