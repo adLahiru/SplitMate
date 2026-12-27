@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "test": "tsx --test *.test.ts",
-    "build": "tsc",
+    "build": "vite build && node worker.mjs",
     "dev": "vite",
     "check": "prettier --check . && biome lint --skip=correctness/useQwikValidLexicalScope --max-diagnostics=50 . && tsc && npm test && npm run build"
   },

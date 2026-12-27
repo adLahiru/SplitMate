@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 252"><title>Splitra hills</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b6deff"/><stop offset="1" stop-color="#fff2cc"/></linearGradient>
+<pattern id="arch" width="54" height="160" patternUnits="userSpaceOnUse"><path fill="#f3cda0" d="M0 0h54v160H46V44a19 21 0 0 0-38 0v116H0Z"/><path d="M8 160V44a19 21 0 0 1 38 0Q15 16 15 55v105" fill="#a96f55"/></pattern>
+<g id="car"><rect width="68" height="23" rx="4" fill="#2456b8"/><path stroke="#fff" stroke-width="3" d="M0 17H68"/><path stroke="#ccefff" stroke-dasharray="8 5" stroke-width="7" d="M6 9h55"/></g>
+<g id="tree"><path d="M0 0l10-38L20 0h-5l8 14H-4l8-14" fill="#104d55"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h660v252H0z"/><circle cx="465" cy="81" r="46" fill="#fff6ca"/>
+<path fill="#fff" opacity=".78" d="M55 58q10-18 26-9 19-32 48-4 22-2 27 13M520 43q11-13 21-8 12-22 34-3 17-4 24 11"/>
+<path fill="#83bdda" d="M0 133 136 64l56 29 59-23 67 34 68-36 82 48 127-58 65 50v144H0"/>
+<path fill="#468daa" d="M0 82 128 133 223 99 389 174 586 84 660 112v140H0"/>
+<path fill="#31928f" d="M0 154Q133 85 321 202L660 94v158H0"/>
+<path d="M100 265Q330 170 660 141v120" fill="#15716b"/>
+<g transform="translate(100 138) rotate(-3)"><path d="M0 0h500v160H0z" fill="url(#arch)"/><path stroke="#985f47" stroke-width="5" d="M0 0h500"/><use href="#car" x="124" y="-25"/><use href="#car" x="195" y="-25"/><use href="#car" x="266" y="-25"/><path fill="#163473" d="M338-2v-22h43l12 13v9z"/><path fill="#bdeaff" d="M371-20h9l7 8h-16"/></g>
+<path fill="#105c60" d="M0 95Q80 100 200 194L320 252H0M660 85Q540 102 483 207L380 252h280"/>
+<use href="#tree" x="80" y="118"/><use href="#tree" x="110" y="136"/><use href="#tree" x="550" y="123"/><use href="#tree" x="574" y="105"/>
+<path fill="#103c50" d="M0 148Q184 166 263 252H0M660 153Q549 164 449 252H660"/>
+<path d="M270 42q8-2 12 6 5-10 14-9m11-11q7 0 10 5 4-7 11-7" stroke="#294b72" fill="none" stroke-width="3"/>
+</svg>
