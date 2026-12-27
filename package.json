@@ -6,7 +6,7 @@
     "test": "tsx --test *.test.ts",
     "build": "tsc",
     "dev": "vite",
-    "check": "prettier --check . && biome lint --only=correctness --only=suspicious --only=security . && tsc && npm test && npm run build"
+    "check": "prettier --check . && biome lint --skip=correctness/useQwikValidLexicalScope --max-diagnostics=50 . && tsc && npm test && npm run build"
   },
   "keywords": [],
   "author": "",
@@ -34,7 +34,6 @@
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite": "^7.3.8"
   }
 }
