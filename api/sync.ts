@@ -1,3 +1,9 @@
+import {
+  issueSession,
+  resumeSession,
+  revokeSession,
+  expiredCookie,
+} from "../session.js";
 import { project } from "../projection.js";
 import { Pool, type PoolClient } from "pg";
 import { OAuth2Client } from "google-auth-library";
@@ -196,17 +202,43 @@ export default async function handler(
   if (req.method === "GET") return res.end(JSON.stringify({ client }));
   if (!client || !process.env.DATABASE_URL || req.method !== "POST")
     return res.writeHead(503).end();
-  const ticket = await google
-    .verifyIdToken({
-      idToken: req.headers.authorization?.replace(/^Bearer /, "") || "",
-      audience: client,
-    })
-    .catch(() => null);
-  const user = ticket?.getPayload();
-  if (!user?.email_verified || !user.email || !user.sub)
+  const cookie = req.headers.cookie || "";
+  const header = req.headers["x-splitmate-device"];
+  const device =
+    typeof header === "string" && z.uuid().safeParse(header).success
+      ? header
+      : "";
+  const token = req.headers.authorization?.replace(/^Bearer /, "");
+  if (!token && (!device || !cookie)) return res.writeHead(401).end();
+  const payload = token
+    ? (
+        await google
+          .verifyIdToken({ idToken: token, audience: client })
+          .catch(() => null)
+      )?.getPayload()
+    : null;
+  if (token && (!payload?.email_verified || !payload.email || !payload.sub))
     return res.writeHead(401).end();
   const db = await pool.connect();
   try {
+    const signingIn =
+      payload?.email && payload.sub
+        ? {
+            sub: payload.sub,
+            email: payload.email,
+            name: payload.name || payload.given_name || "Member",
+          }
+        : undefined;
+    const user = signingIn || (await resumeSession(db, cookie, device));
+    if (!user) return res.writeHead(401).end();
+    if (
+      !signingIn &&
+      z.object({ action: z.literal("logout") }).safeParse(req.body).success
+    ) {
+      await revokeSession(db, cookie, device);
+      res.setHeader("Set-Cookie", expiredCookie);
+      return res.end("{}");
+    }
     await db.query("BEGIN");
     const result = await execute(
       db,
@@ -215,7 +247,10 @@ export default async function handler(
       user.name || "Member",
       user.email,
     );
+    const session =
+      signingIn && device ? await issueSession(db, device, signingIn) : null;
     await db.query("COMMIT");
+    if (session) res.setHeader("Set-Cookie", session);
     res.end(JSON.stringify(result));
   } catch (error) {
     await db.query("ROLLBACK");

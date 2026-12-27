@@ -19,3 +19,27 @@ test("migration is repeatable and rejects duplicate operations", async () => {
     await db.close();
   }
 });
+
+import { issueSession, resumeSession, revokeSession } from "./session";
+test("session requires both the HTTP-only cookie and this device, expires and revokes", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(readFileSync("migrations/003_sessions.sql", "utf8"));
+    const sql = db as unknown as Parameters<typeof issueSession>[0];
+    const user = { sub: "subject", email: "user@example.com", name: "User" };
+    const cookie = await issueSession(sql, "device-a", user);
+    assert.match(cookie, /Secure; HttpOnly; SameSite=Strict/);
+    assert.deepEqual(await resumeSession(sql, cookie, "device-a"), user);
+    assert.equal(await resumeSession(sql, cookie, "device-b"), undefined);
+    assert.equal(await resumeSession(sql, "", "device-a"), undefined);
+    await revokeSession(sql, cookie, "device-a");
+    assert.equal(await resumeSession(sql, cookie, "device-a"), undefined);
+    const next = await issueSession(sql, "device-a", user);
+    await db.exec(
+      "update split_session set expires_at=now()-interval '1 minute'",
+    );
+    assert.equal(await resumeSession(sql, next, "device-a"), undefined);
+  } finally {
+    await db.close();
+  }
+});
