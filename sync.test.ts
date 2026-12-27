@@ -16,7 +16,6 @@ test("private invite, replay, stale write and unauthorized access", async () => 
           input,
           user,
           user,
-          user === "a",
         ),
       );
     const create = {
@@ -26,8 +25,9 @@ test("private invite, replay, stale write and unauthorized access", async () => 
       base: 0,
       c: { type: "create", date: "2026-12-27", label: "Ella", name: "a" },
     };
-    await assert.rejects(run(create, "b"));
+    await run({ ...create, trip: randomUUID(), id: randomUUID() }, "c");
     await run(create);
+    await assert.rejects(run(create, "b"));
     assert.deepEqual(await run(create), { revision: 1 });
     assert.deepEqual((await run({ action: "list" }, "b")).trips, []);
     const { token } = await run({ action: "invite", trip });

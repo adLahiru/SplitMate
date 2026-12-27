@@ -9,12 +9,12 @@ Splitra helps a small group answer three questions on a trip. Who paid? Who shar
 | Area | Proposed first release |
 | --- | --- |
 | Create a trip | Ask only for **trip name** and **date**. Default to today. The creator joins automatically. |
-| Access | Google sign-in for invited users. Guests can participate by name without signing in. |
+| Access | Google sign-in for anyone. Guests can participate by name without signing in. |
 | Group | Start with 5–10 friends. Any active signed-in member can add guests and invite someone to their trip. |
 | Money | Sri Lankan rupees only. Record cash and bank payments already made outside the app. |
 | Common fund | One shared cash balance per trip, one designated keeper and multiple collection rounds. |
 | Offline | Install from Safari on iPhone. Save to the phone first, then synchronize whenever possible. |
-| Hosting | Target Rs. 0 monthly. Proposed Neon Free in Singapore with PostgreSQL and Managed Better Auth. |
+| Hosting | Target Rs. 0 monthly. Proposed Neon Free in Singapore with PostgreSQL and Google Identity Services. |
 | Privacy | No public trip directory, contact uploads, SMS, bank credentials or receipt photos. |
 
 **Review choices.** Should any member be able to invite someone, or should the owner approve each request? Should the owner be the default fund keeper? Should a recipient confirm a settlement before it changes balances? The design below assumes open invitations within the group, the owner as keeper and recipient confirmation.
@@ -55,7 +55,7 @@ One way to settle is C → A Rs. 200, C → B Rs. 600, D → B Rs. 800 and E →
 
 ### People and permissions
 
-- Bootstrap the first owner by allowing one verified Google identity. An invitation grants access to one trip only. An admitted user can create a separate private trip.
+- Every verified Google user may create private trips. Invitations grant access to one trip only.
 - Generate a single-use link online, share it through the iPhone share sheet and expire it after 48 hours. The issuer can revoke it. A guest can be created offline.
 - To claim a guest, require a targeted invite and owner confirmation. Keep the guest's member ID and earlier transactions. Never merge by display name.
 - All active signed-in members see the trip ledger and can record a bill for several payers. The author or owner can correct it with a reason. Show who recorded each change.
@@ -134,7 +134,7 @@ Google → server-verified OpenID Connect → verified session at API
 
 Use a service worker to cache the interface, JavaScript, CSS, database worker and SQLite WebAssembly files. Test a cold launch in airplane mode before relying on the app. Prototype persistent SQLite storage on the group's actual iPhones first. If unreliable, use IndexedDB through Dexie for the same local records and queue. Cloud data remains relational.
 
-Start with Postgres and Better Auth enabled. Configure Google OAuth credentials for the deployed app. Use a small server-side API on the same free personal hosting deployment as the PWA, subject to its limits. Keep database credentials exclusively on the server. Check trip access on every read and write. A successful Google login alone grants no trip access.
+Start with Postgres and Google Identity Services enabled. Configure Google OAuth credentials for the deployed app. Use a small server-side API on the same free personal hosting deployment as the PWA, subject to its limits. Keep database credentials exclusively on the server. Check trip access on every read and write. A successful Google login alone grants no trip access.
 
 **Budget guardrails.** Use free plans only. Skip SMS, AI, paid domains, always-on workers and file uploads. Use the host's free subdomain. Verify quotas before deployment and stop if payment is required. If the server is unavailable, keep local edits pending and show the cause. Free services cannot guarantee permanent availability.
 
@@ -146,7 +146,7 @@ Logical design for review. SQL migrations come after approval. The app generates
 
 | Table | Columns | Keys and rules |
 | --- | --- | --- |
-| users | id, auth_subject, display_name | id PK, auth_subject unique. Link to the provider's stable account ID. Keep credentials in Better Auth. |
+| users | id, auth_subject, display_name | id PK, auth_subject unique. Link to the provider's stable account ID. Keep credentials with Google. |
 | trips | id, name, trip_date, currency, state, revision, created_by, created_at | id PK, created_by FK users. LKR default and only allowed currency in v1. State open or closed. |
 | members | trip_id, id, user_id?, display_name, role, active, is_keeper, version | PK (trip_id, id). user_id FK users, null for guests. One registered membership per user per trip. Role owner or member. |
 | invitations | id, trip_id, guest_id?, token_digest, issued_by, expires_at, used_at?, revoked_at? | id PK, unique digest. Optional guest FK members. Store no raw token. Consume atomically. |

@@ -30,7 +30,6 @@ export async function execute(
   input: unknown,
   subject: string,
   name: string,
-  bootstrap: boolean,
 ) {
   const q = request.parse(input);
   async function rows(sql: string, ...values: unknown[]) {
@@ -43,7 +42,7 @@ export async function execute(
 from split_member m join split_trip t on t.id=m.trip where m.active and m.subject=$1`,
       subject,
     );
-    return { trips, subject, name, admitted: bootstrap || trips.length > 0 };
+    return { trips, subject, name, admitted: true };
   }
   const token = q.action === "join" ? digest(q.token) : "";
   const trip =
@@ -53,15 +52,6 @@ from split_member m join split_trip t on t.id=m.trip where m.active and m.subjec
       : q.trip;
   check(trip, "Invalid invitation");
   if (q.action === "save" && q.c.type === "create") {
-    check(
-      bootstrap ||
-        (
-          await rows(
-            "select 1 from split_member where active and subject=$1 limit 1",
-            subject,
-          )
-        ).length,
-    );
     await rows(
       "insert into split_trip(id) values($1) on conflict do nothing",
       trip,
@@ -185,7 +175,7 @@ export default async function handler(
 ) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json");
-  const client = process.env.GOOGLE_CLIENT_ID;
+  const client = process.env.GOOGLE_CLIENT_ID || process.env.CLIENT_ID;
   if (req.method === "GET") return res.end(JSON.stringify({ client }));
   if (!client || !process.env.NEON || req.method !== "POST")
     return res.writeHead(503).end();
@@ -201,13 +191,7 @@ export default async function handler(
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
-    const result = await execute(
-      db,
-      req.body,
-      user.sub,
-      user.name || "Member",
-      user.email.toLowerCase() === process.env.OWNER_EMAIL?.toLowerCase(),
-    );
+    const result = await execute(db, req.body, user.sub, user.name || "Member");
     await db.query("COMMIT");
     res.end(JSON.stringify(result));
   } catch (error) {
