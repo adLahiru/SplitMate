@@ -276,11 +276,19 @@ function App() {
       {data && (
         <fieldset disabled={busy}>
           <div className="row status">
-            {device
-              ? "On this device"
-              : data.pending.length
-                ? data.pending.length + " pending · provisional"
-                : "Last sync " + new Date(data.last || 0).toLocaleString()}
+            <div className="account-status">
+              {!device && (
+                <strong>
+                  <span className="sr-only">Signed in as </span>
+                  <bdi>{data.name}</bdi>
+                </strong>
+              )}
+              {device
+                ? "On this device"
+                : data.pending.length
+                  ? data.pending.length + " pending · provisional"
+                  : "Last sync " + new Date(data.last || 0).toLocaleString()}
+            </div>
             <div className="inline">
               {!device && (
                 <button

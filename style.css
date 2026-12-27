@@ -377,3 +377,20 @@ aside button {
     transition: none;
   }
 }
+.account-status {
+  min-width: 0;
+}
+.account-status strong {
+  display: block;
+  color: #122343;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

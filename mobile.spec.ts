@@ -111,3 +111,47 @@ host.style.minWidth=options.width+'px'
     ).toBe(320);
   });
 });
+
+test("Google account name survives reload and clears on sign-out", async ({
+  page,
+}) => {
+  const name = "Alexandra Wijesinghe";
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.route("**/api/sync", (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === "GET"
+          ? { client: "test-client" }
+          : { subject: "account-1", name, trips: [], admitted: true },
+    }),
+  );
+  await page.route("https://accounts.google.com/gsi/client**", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `window.google={accounts:{id:{
+      initialize({callback}){this.signIn=callback},
+      renderButton(host){
+        const button=document.createElement("button");
+        button.textContent="Continue with Google";
+        button.onclick=()=>this.signIn({credential:"test"});
+        host.append(button);
+      }
+    }}}`,
+    }),
+  );
+  await page.goto("http://localhost:4191");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  const account = page.getByText(name, { exact: true });
+  await expect(account).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.reload();
+  await expect(account).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(account).toHaveCount(0);
+  await page.getByRole("button", { name: "Start on this device" }).click();
+  await expect(page.getByText("On this device")).toBeVisible();
+  await expect(account).toHaveCount(0);
+});
