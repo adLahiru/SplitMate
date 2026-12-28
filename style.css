@@ -1,14 +1,14 @@
 :root {
   font:
-    16px/1.48 "Manrope Variable",
+    16px/1.42 "Manrope Variable",
     sans-serif;
   font-variant-numeric: tabular-nums;
   --ink: #293334;
   --muted: #606d6d;
   --line: #dfe8e5;
-  --teal: #087c69;
+  --teal: #087865;
   --mint: #e5f7f0;
-  --coral: #bd4626;
+  --coral: #c04421;
   --sky: #edf4ff;
   --blue: #254db3;
   color: var(--ink);
@@ -56,7 +56,7 @@ header {
   justify-content: space-between;
 }
 header {
-  background: #087c69 url("/facets.svg");
+  background: #087865 url("/facets.svg");
   color: white;
   font-size: 21px;
   font-weight: 800;
@@ -76,7 +76,7 @@ p {
   margin: 14px 0;
 }
 h1 {
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   line-height: 1.2;
   letter-spacing: -0.045em;
 }
@@ -110,7 +110,7 @@ select {
   font: inherit;
   min-width: 0;
   color: inherit;
-  min-height: 46px;
+  min-height: 44px;
   border-radius: 7px;
 }
 button {
@@ -120,8 +120,9 @@ button {
   justify-content: center;
   font-weight: 700;
   min-width: 44px;
-  padding: 10px 14px;
-  font-size: 0.9rem;
+  padding: 8px 13px;
+  font-size: 0.84rem;
+  line-height: 1.3;
   transition:
     background 0.14s,
     opacity 0.14s;
@@ -161,8 +162,8 @@ header .inline button {
 }
 .primary {
   width: 100%;
-  min-height: 50px;
-  font-size: 1rem;
+  min-height: 46px;
+  font-size: 0.94rem;
   margin: 16px 0;
 }
 .compact {
@@ -386,21 +387,31 @@ details:nth-of-type(even) .avatar {
   font-size: 1.15em;
 }
 .quick-actions {
-  margin: 16px 0 24px;
+  margin: 12px 0 18px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .quick-actions button {
-  flex: 1;
   gap: 6px;
-  padding: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.84rem;
 }
 .settle-action {
   background: var(--coral);
 }
 .dock .add-expense {
-  margin: 10px auto;
-  width: calc(100% - 36px);
-  min-height: 46px;
+  position: absolute;
+  bottom: calc(100% + 14px);
+  right: 16px;
+  width: auto;
+  margin: 0;
+  gap: 7px;
+  padding: 0 18px;
+  font-size: 0.9rem;
+  min-height: 48px;
+  background: #087f6b;
+  box-shadow: 0 4px 10px #103e3638;
   border-radius: 24px;
 }
 html {
@@ -567,15 +578,15 @@ nav button {
   flex: 1;
   flex-direction: column;
   font-size: 0.74rem;
-  gap: 4px;
-  padding: 9px 0;
+  gap: 3px;
+  padding: 7px 0;
   background: transparent;
   color: var(--muted);
   border: 0;
 }
 nav button[aria-current] {
   color: var(--teal);
-  font-weight: 850;
+  font-weight: 800;
 }
 aside {
   position: sticky;
@@ -643,6 +654,10 @@ aside button {
     transform: none;
     margin: 16px auto 0;
   }
+  .dock .add-expense {
+    position: static;
+    margin: 10px auto;
+  }
   .trip-view {
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -667,4 +682,61 @@ aside button {
   background: #fff2e9;
   padding: 12px;
   border-radius: 8px;
+}
+
+.trip-view:not(:has(.add-expense)) {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+nav button[aria-current] svg {
+  stroke-width: 2.5;
+}
+nav button[aria-current]::before {
+  content: "";
+  width: 32px;
+  height: 3px;
+  position: absolute;
+  top: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--teal);
+}
+button:disabled {
+  cursor: not-allowed;
+}
+header button:focus-visible {
+  outline-color: white;
+}
+.payment label {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  margin: 6px 0;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.payment select,
+.payment input {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  padding-inline: 6px;
+}
+.payment input {
+  border-color: var(--teal);
+  font-size: 1.35rem;
+}
+.payment small {
+  text-align: right;
+  margin: 10px 0;
+}
+.payment .primary {
+  width: auto;
+  margin: 16px 0 0 auto;
+}
+.payment .inline {
+  justify-content: flex-end;
+}
+.payment :is(input, select) {
+  scroll-margin-top: 80px;
 }
