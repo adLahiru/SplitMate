@@ -177,7 +177,7 @@ function App() {
               text: "continue_with",
               theme: "outline",
               size: "large",
-              shape: "rectangular",
+              shape: "pill",
               width,
             });
           });
@@ -292,19 +292,15 @@ function App() {
       )}
       {!subject && (
         <>
+          <img className="journey" src="/journey.svg" alt="" />
           <h1>
-            Share the trip.
+            Travel together.
             <br />
-            <span>Split the costs.</span>
+            <span>Split the bill.</span>
           </h1>
-          <img
-            className="journey"
-            src="/journey.svg"
-            alt="Paper plane over the hills"
-          />
           <p>
-            Keep track of shared expenses and see who owes what in Sri Lankan
-            rupees.
+            Track shared expenses and settle up in Sri Lankan rupees, even
+            offline.
           </p>
           <div className="login-options">
             {googleUnavailable ? (
@@ -315,7 +311,7 @@ function App() {
             ) : (
               <div className="google-login" ref={googleButton} />
             )}
-            <small>Sign in to sync your trips and use them offline.</small>
+            <small>Sign in to keep your trips in sync.</small>
           </div>
         </>
       )}
@@ -465,7 +461,7 @@ function App() {
                 {data.admitted && (
                   <button
                     type="button"
-                    className="primary compact"
+                    className="new-trip"
                     onClick={() => navigate("New")}
                   >
                     <Plus size={18} />
@@ -474,7 +470,7 @@ function App() {
                 )}
               </div>
               {!!cards.length && (
-                <div className="totals">
+                <div className="totals trip-summary">
                   <div>
                     <small>You owe</small>
                     <strong className="debt">{money(due)}</strong>
@@ -537,6 +533,7 @@ function App() {
             </>
           ) : !s ? (
             <form
+              className="create-trip"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -760,7 +757,13 @@ function App() {
               )}
               {page === "People" && (
                 <>
-                  <h2>People</h2>
+                  <h2>
+                    People{" "}
+                    <small className="count">
+                      {Object.values(s.people).filter((p) => p.active).length}{" "}
+                      active
+                    </small>
+                  </h2>
                   {Object.entries(s.people).map(([i, p]) => (
                     <details key={i}>
                       <summary>
@@ -834,6 +837,7 @@ function App() {
                   {!s.closed && (
                     <>
                       <form
+                        className="add-guest"
                         onSubmit={(e) => {
                           e.preventDefault();
                           const form = e.currentTarget;
@@ -852,20 +856,22 @@ function App() {
                         </button>
                       </form>
 
-                      <button type="button" onClick={() => inviteMember()}>
-                        Invite a friend
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          run(async () => {
-                            await api({ action: "revoke", trip: current });
-                            share("");
-                          })
-                        }
-                      >
-                        Revoke my links
-                      </button>
+                      <div className="invite-actions">
+                        <button type="button" onClick={() => inviteMember()}>
+                          <UserRoundPlus size={17} /> Invite a friend
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            run(async () => {
+                              await api({ action: "revoke", trip: current });
+                              share("");
+                            })
+                          }
+                        >
+                          Revoke my links
+                        </button>
+                      </div>
                       {link && (
                         <label>
                           Single-use link · 48 hours
@@ -998,6 +1004,7 @@ function Cash({
         {keeper && (
           <>
             <form
+              className="create-trip"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);

@@ -219,21 +219,23 @@ details:nth-of-type(even) .avatar {
   object-fit: cover;
 }
 .welcome {
-  background: linear-gradient(180deg, #fff 0%, #f2fbf8 58%, #fff 88%);
+  background: white;
   text-align: center;
   max-width: 540px;
 }
-.welcome header {
+.welcome header,
+.workspace header {
   color: var(--ink);
   background: white;
   border-bottom: 1px solid var(--line);
 }
-.welcome header img {
+.welcome header img,
+.workspace header img {
   border: 0;
 }
 .welcome h1 {
-  margin: clamp(28px, 6svh, 65px) auto 16px;
-  font-size: clamp(2.1rem, 9.4vw, 3rem);
+  margin: 24px auto 12px;
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
   line-height: 1.13;
   letter-spacing: -0.048em;
 }
@@ -244,11 +246,11 @@ details:nth-of-type(even) .avatar {
   display: block;
   width: min(100%, 340px);
   height: clamp(145px, 27svh, 240px);
-  margin: 0 auto;
+  margin: clamp(24px, 7svh, 80px) auto 0;
 }
 .welcome > p {
-  max-width: 34ch;
-  margin: 18px auto 28px;
+  max-width: 31ch;
+  margin: 12px auto 32px;
   font-size: 1.02rem;
 }
 .google-login,
@@ -266,11 +268,11 @@ details:nth-of-type(even) .avatar {
 }
 .switch {
   border-bottom: 1px solid var(--line);
-  gap: 0;
-  margin: 12px 0;
+  gap: 22px;
+  margin: 8px 0;
 }
 .switch button {
-  flex: 1;
+  padding-inline: 2px;
   border-radius: 0;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -335,7 +337,7 @@ details:nth-of-type(even) .avatar {
   color: white;
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .card:nth-of-type(3n + 2) .trip-art {
   background-color: #715daa;
@@ -739,4 +741,102 @@ header button:focus-visible {
 }
 .payment :is(input, select) {
   scroll-margin-top: 80px;
+}
+
+.workspace header button:focus-visible {
+  outline-color: var(--teal);
+}
+.workspace header {
+  font-size: 19px;
+  min-height: 58px;
+  padding-block: calc(6px + env(safe-area-inset-top)) 6px;
+}
+.workspace header img {
+  width: 29px;
+  height: 29px;
+}
+.status {
+  margin: 0 0 6px;
+  padding: 8px 0;
+  border: 0;
+}
+.status .avatar {
+  background: #d9f5ed;
+  color: #075e52;
+}
+.status .inline {
+  color: var(--teal);
+}
+.account-status {
+  font-size: 0.73rem;
+}
+.new-trip {
+  padding: 6px 0 6px 10px;
+  gap: 4px;
+  border: 0;
+}
+.trip-summary {
+  background: none;
+  padding: 0;
+  margin: 6px 0 16px;
+}
+.trip-summary > div:first-child {
+  padding-left: 0;
+}
+.trip-summary small {
+  margin-bottom: 3px;
+}
+.trip-summary strong {
+  font-size: 1.22rem;
+}
+.card {
+  padding: 13px 0;
+}
+.card .trip-art {
+  width: 44px;
+  height: 44px;
+}
+.create-trip .scene {
+  margin: 16px 0 20px;
+}
+.create-trip .primary,
+.add-guest .primary {
+  width: auto;
+  margin-left: auto;
+}
+.add-guest {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 16px 0;
+}
+.add-guest label {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.add-guest .primary {
+  margin: 0;
+  font-size: 0.84rem;
+  min-height: 44px;
+}
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+}
+.invite-actions button {
+  padding-inline: 4px;
+  border: 0;
+  gap: 6px;
+}
+.invite-actions button:last-child {
+  color: var(--muted);
+  font-weight: 550;
+}
+.count {
+  display: inline;
+  margin-left: 6px;
+  letter-spacing: 0;
 }
