@@ -282,3 +282,109 @@ test("an installed update preserves an open trip form until confirmed", async ({
   await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
   await expect(page.getByText("Taylor", { exact: true })).toBeVisible();
 });
+
+test("compact actions and custom transfers on narrow phones", async ({
+  page,
+  context,
+}) => {
+  await mockGoogle(page, "Taylor");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click({ timeout: 4000 });
+  const fits = async () => {
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 740 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      const clipped = await page
+        .locator("button:visible")
+        .evaluateAll((nodes) =>
+          nodes
+            .filter(
+              (n) =>
+                n.clientWidth < n.scrollWidth - 1 ||
+                n.getBoundingClientRect().height < 44,
+            )
+            .map((n) => n.textContent),
+        );
+      expect(clipped).toEqual([]);
+    }
+  };
+  await page.goto("http://localhost:4191");
+  await click("Continue with Google");
+  await page.getByText("My trips").waitFor();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await fits();
+  await click("New trip");
+  await page.getByLabel("Trip name").fill("Ella and Nuwara Eliya weekend");
+  await click("Create trip");
+  await click("People");
+  for (const name of ["Alex", "Sam"]) {
+    await page.getByLabel("Guest name").fill(name);
+    await click("Add guest");
+  }
+  await fits();
+  await click("Overview");
+  await click("Add expense");
+  await page.getByLabel("Description").fill("Train tickets");
+  await page.getByLabel("Taylor", { exact: true }).first().fill("3000");
+  await fits();
+  await click("Save expense · Rs. 3,000");
+  await expect(page.locator(".hero")).toContainText("2,000");
+  await fits();
+  const buttons = await page
+    .locator(".quick-actions button")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().width));
+  expect(buttons).toHaveLength(2);
+  expect(Math.max(...buttons)).toBeLessThan(150);
+  await click("Settle up");
+  await fits();
+  const paidBy = page.getByLabel("Paid by");
+  await paidBy.selectOption({ label: "Alex (guest)" });
+  const paidTo = page.getByLabel("Paid to");
+  await expect(paidTo.locator("option").nth(1)).toHaveText(
+    "Taylor · Suggested",
+  );
+  await paidTo.selectOption({ label: "Sam" });
+  const amount = page.getByLabel("Amount (Rs.)");
+  await expect(amount).toHaveValue("");
+  await amount.fill("0");
+  await click("Record payment");
+  await expect(page.getByRole("alert")).toContainText("positive");
+  await amount.fill("100.25");
+  await click("Record payment");
+  await expect(page.getByRole("alert")).toContainText("Sam");
+  await click("Record anyway");
+  await expect(page.locator(".receipt")).toHaveCount(1);
+  await page.reload();
+  await page.locator(".card").click();
+  await click("Settle");
+  await click("Confirm receipt");
+  await expect(
+    page.locator(".member-balance summary").filter({ hasText: "Alex" }),
+  ).toContainText("899.75");
+  await expect(
+    page.locator(".member-balance summary").filter({ hasText: "Sam" }),
+  ).toContainText("1,100.25");
+  await paidBy.selectOption({ label: "Alex (guest)" });
+  await amount.fill("900");
+  await click("Record payment");
+  await expect(page.getByRole("alert")).toContainText("0.25 more");
+  await page
+    .getByRole("button", { name: "Record anyway" })
+    .evaluate((button) => {
+      const target = button as HTMLButtonElement;
+      target.click();
+      target.click();
+    });
+  await expect(page.locator(".receipt")).toHaveCount(1);
+  await click("Confirm receipt");
+  await expect(
+    page.locator(".member-balance summary").filter({ hasText: "Alex" }),
+  ).toContainText("Gets Rs. 0.25");
+  await click("Fund");
+  await fits();
+});
