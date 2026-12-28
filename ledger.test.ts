@@ -67,3 +67,40 @@ test("cash, reimbursement, refund cap and double confirmation", () => {
   assert.equal(run({ ...meal, refund: "10" }).spent, 0);
   assert.throws(() => run({ ...meal, refund: "10" }));
 });
+
+test("payments only change balances once, on receipt", () => {
+  const base: Entry[] = [
+    ...group.slice(0, 3),
+    {
+      id: "lunch",
+      actor: "a",
+      c: { ...meal, parts: { b: 1 }, paid: { a: 100000 } },
+    },
+  ];
+  const apply = (...commands: Cmd[]) =>
+    ledger([
+      ...base,
+      ...commands.map((c, i) => ({ actor: "a", id: String(i), c })),
+    ]);
+  const send = { type: "send", from: "b", to: "a", amount: 40000 } as const;
+  const confirm = { type: "confirm", target: "0" } as const;
+  assert.deepEqual(apply(send).net, apply().net);
+  assert.deepEqual(
+    apply(send, { type: "dispute", target: "0" }).net,
+    apply().net,
+  );
+  for (const amount of [40000, 100000, 120000]) {
+    const { net } = apply({ ...send, amount }, confirm);
+    assert.deepEqual(net, { a: 100000 - amount, b: amount - 100000, c: 0 });
+  }
+  assert.deepEqual(apply({ ...send, to: "c" }, confirm).net, {
+    a: 100000,
+    b: -60000,
+    c: -40000,
+  });
+  assert.throws(() => apply({ ...send, to: "b" }));
+  assert.throws(() => apply(send, send));
+  assert.throws(() => apply(send, confirm, confirm));
+  for (const invalid of ["0", "-1", "1.234", "NaN", ""])
+    assert.throws(() => cents(invalid));
+});
