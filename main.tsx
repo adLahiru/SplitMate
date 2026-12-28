@@ -1,3 +1,4 @@
+import { Updates } from "./updates";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -248,6 +249,7 @@ function App() {
           </button>
         )}
       </header>
+      <Updates busy={busy} />
       {subject && (
         <div className="google-login" ref={googleButton} hidden={!error} />
       )}
@@ -1039,5 +1041,3 @@ function Cash({
   );
 }
 createRoot(document.getElementById("root") as HTMLElement).render(<App />);
-if (import.meta.env.PROD && "serviceWorker" in navigator)
-  void navigator.serviceWorker.register("/sw.js");

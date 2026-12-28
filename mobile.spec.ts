@@ -245,3 +245,23 @@ test("old device trips are imported only after Google sign-in and confirmation",
   await expect(button).toBeVisible();
   await expect(page.getByText("Import my trips")).toHaveCount(0);
 });
+
+test("an installed update preserves an open trip form until confirmed", async ({
+  page,
+}) => {
+  await mockGoogle(page, "Taylor");
+  await page.goto("http://localhost:4191");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name: "New trip" }).click();
+  await page.getByLabel("Trip name").fill("Ella");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.register("/sw.js?next-release");
+  });
+  const upgrade = page.getByRole("button", { name: "Update now" });
+  await expect(upgrade).toBeVisible();
+  await expect(page.getByLabel("Trip name")).toHaveValue("Ella");
+  await upgrade.click();
+  await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
+  await expect(page.getByText("Taylor", { exact: true })).toBeVisible();
+});

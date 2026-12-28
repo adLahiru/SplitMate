@@ -16,7 +16,11 @@ writeFileSync(
   `
 const cache='splitra-${randomUUID()}'
 const files=${JSON.stringify(files)}
-self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(files))))
+self.addEventListener('install',e=>e.waitUntil(
+  caches.open(cache)
+    .then(c=>c.addAll(files.map(file=>new Request(file,{cache:'reload'}))))
+    .then(()=>self.skipWaiting())
+))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('splitra-')&&k!==cache).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)

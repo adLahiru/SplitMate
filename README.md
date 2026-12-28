@@ -37,6 +37,10 @@ Open your shared trip online, tap **Sync** and check **Last sync**. Try reopenin
 
 **Keep your data safe.** Clearing site data can erase device-only trips and unsynced changes. Use **Export JSON** to save a private copy before clearing storage. SplitMate cannot import that file yet.
 
+### Getting updates
+
+Launch SplitMate online. It checks for updates on launch, when you return to it, when connectivity resumes and every 15 minutes while visible. When a complete new version is cached, the app reloads automatically on screens without input fields. If a form is open, save it before tapping **Update now**. If you installed an older release, close every SplitMate window and reopen it online to pick up this updater. Keep site storage intact.
+
 ## Run locally
 
 Use Node 22, npm and Chrome. Install dependencies with `npm ci`. Set these values in the ignored `.env` for shared trips.
