@@ -35,8 +35,25 @@ test("mobile trip survives airplane mode and settles", async ({
   await page.reload();
   await page.getByRole("button", { name: /Ella/ }).click();
   await click("Settle");
-  page.on("dialog", (d) => d.accept(d.defaultValue()));
-  await click("Mark paid");
+  const amount = page.getByLabel("Amount (Rs.)");
+  await expect(amount).toHaveValue("500");
+  await amount.fill("500.25");
+  await click("Record payment");
+  await expect(page.getByRole("alert")).toContainText("0.25 more");
+  await click("Cancel");
+  await page.getByLabel("Paid by").selectOption({ label: "You (you)" });
+  await page.getByLabel("Paid to").selectOption({ label: "Alex" });
+  await amount.fill("12");
+  await click("Record payment");
+  await expect(page.getByRole("alert")).toContainText("No payment");
+  await click("Cancel");
+  await page.getByLabel("Paid by").selectOption({ label: "Alex (guest)" });
+  await amount.fill("120.50");
+  await click("Record payment");
+  await expect(page.getByText("Confirm receipt")).toHaveCount(1);
+  await click("Confirm receipt");
+  await expect(amount).toHaveValue("379.5");
+  await click("Record payment");
   await click("Confirm receipt");
   await expect(page.getByText("All settled.")).toBeVisible();
   for (const [width, height] of [

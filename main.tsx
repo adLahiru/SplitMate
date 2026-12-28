@@ -1,3 +1,4 @@
+import { Settlement } from "./Settlement";
 import { Balance, Category } from "./Balance";
 import { Updates } from "./updates";
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -21,7 +22,7 @@ import {
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import { Bill, money, message, type State, type Submit } from "./Bill";
-import { ledger, cents, suggestions, sum, type Cmd } from "./ledger";
+import { ledger, cents, sum, type Cmd } from "./ledger";
 import {
   login,
   logout,
@@ -1131,24 +1132,12 @@ function Cash({
       {s.fund || Object.values(s.rounds).some((r) => r.open) ? (
         <p>Close collections and return remaining cash first.</p>
       ) : (
-        !pending.length &&
-        (Object.values(s.net).some(Boolean) ? (
-          suggestions(s.net).map(({ from, to, amount: n }) => (
-            <section key={from + to}>
-              {name(from)} → {name(to)}
-              <h3>{money(n)}</h3>
-              {(me === from || (admin && s.people[from].guest)) &&
-                amountButton("Mark paid", n, (amount) => ({
-                  type: "send",
-                  amount,
-                  from,
-                  to,
-                }))}
-            </section>
-          ))
-        ) : (
-          <p>All settled.</p>
-        ))
+        !pending.length && (
+          <>
+            {!Object.values(s.net).some(Boolean) && <p>All settled.</p>}
+            {!s.closed && <Settlement {...{ s, me, submit }} />}
+          </>
+        )
       )}
     </>
   );

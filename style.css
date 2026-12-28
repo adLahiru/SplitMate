@@ -647,3 +647,24 @@ aside button {
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+.route {
+  padding: 8px 0;
+}
+.route b {
+  flex-shrink: 0;
+  color: var(--teal);
+}
+.payment {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.payment input {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.payment [role="alert"] {
+  color: #913314;
+  background: #fff2e9;
+  padding: 12px;
+  border-radius: 8px;
+}
