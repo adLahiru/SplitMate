@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cents, ledger, sum, split, type Cmd, type Lines } from "./ledger";
+import { cents, type ledger, sum, split, type Cmd, type Lines } from "./ledger";
 export type State = ReturnType<typeof ledger>;
 export type Submit = (c: Cmd) => Promise<void>;
 type Purchase = Extract<Cmd, { type: "bill" }>;

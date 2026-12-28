@@ -1,3 +1,4 @@
+/* Layout and typography */
 :root {
   font:
     16px/1.42 "Manrope Variable",
@@ -104,6 +105,18 @@ small {
 svg {
   flex-shrink: 0;
 }
+html {
+  scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom));
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Buttons, fields and disclosure rows */
 button,
 input,
 select {
@@ -129,18 +142,83 @@ button {
   max-width: 100%;
   color: var(--teal);
 }
-button:active {
-  opacity: 0.65;
+section,
+details {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
 }
-button:disabled {
-  opacity: 0.55;
+details {
+  padding: 2px 0;
 }
-button:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
+section button,
+details button {
+  margin: 6px 6px 6px 0;
+  display: inline-flex;
+}
+summary {
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 58px;
+  padding: 8px 0;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border-right: 2px solid #92a3a0;
+  border-top: 2px solid #92a3a0;
+  margin-left: auto;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+summary > b,
+summary > small {
+  margin-left: auto;
+  text-align: right;
+}
+summary:has(> b, > small)::after {
+  margin-left: 2px;
+}
+form {
+  padding-top: 6px;
+}
+form h2 {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+label {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 650;
+  margin: 14px 0;
+}
+input,
+select {
+  width: 100%;
+  background: white;
+  padding: 9px 10px;
+  border: 1px solid #b4c8c2;
+  margin-top: 6px;
+  font-size: 1rem;
+}
+nav button {
+  flex: 1;
+  flex-direction: column;
+  font-size: 0.74rem;
+  gap: 3px;
+  padding: 7px 0;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+}
+aside button {
+  display: inline-flex;
 }
 header button,
 .status button {
@@ -150,8 +228,54 @@ header button,
   min-height: 44px;
   color: inherit;
 }
-header .inline button {
-  margin-left: -12px;
+button:active {
+  opacity: 0.65;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+input[type="checkbox"] {
+  width: 22px;
+  min-width: 22px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+input.num,
+input[name="label"],
+input[name="name"] {
+  border: 0;
+  border-bottom: 2px solid #b5d5cc;
+  border-radius: 0;
+}
+input[name="label"] {
+  font-size: 1.18rem;
+}
+input.num {
+  width: 36%;
+  text-align: right;
+  margin: 0;
+  font-size: 1.05rem;
+}
+input:focus {
+  border-color: var(--teal);
+}
+form > .row {
+  flex-wrap: wrap;
+  min-height: 52px;
+}
+form label.inline {
+  margin: 4px 0;
+}
+details[open] > summary::after {
+  transform: rotate(135deg);
 }
 .primary,
 .settle-action {
@@ -166,31 +290,91 @@ header .inline button {
   font-size: 0.94rem;
   margin: 16px 0;
 }
-.compact {
-  width: auto;
-  min-height: 44px;
-  font-size: 0.9rem;
-  margin: 0;
+.settle-action {
+  background: var(--coral);
+}
+/* Navigation */
+.dock {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 590px);
+  background: white;
+  border-top: 1px solid var(--line);
+  padding: 3px 6px calc(4px + env(safe-area-inset-bottom));
+  box-shadow: 0 -2px 8px #08292208;
+  gap: 0;
+  z-index: 2;
+}
+nav {
+  gap: 0;
+}
+nav button[aria-current]::before {
+  content: "";
+  width: 32px;
+  height: 3px;
+  position: absolute;
+  top: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--teal);
+}
+aside {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  background: #fff0eb;
+  color: #892a14;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+aside[role="status"] {
+  background: var(--mint);
+  color: var(--teal);
+}
+.trip-view:not(:has(.add-expense)) {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+/* Header and account */
+.workspace header {
+  font-size: 19px;
+  min-height: 58px;
+  padding-block: calc(6px + env(safe-area-inset-top)) 6px;
+}
+.workspace header img {
+  width: 29px;
+  height: 29px;
 }
 .status {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
   line-height: 1.4;
+  margin: 0 0 6px;
+  padding: 8px 0;
+  border: 0;
 }
 .status .inline {
   gap: 0;
   margin-right: -8px;
+  color: var(--teal);
 }
 .account-status {
   min-width: 0;
   flex: 1;
+  font-size: 0.73rem;
 }
 .account-status strong {
   display: block;
   color: var(--ink);
   font-size: 0.95rem;
 }
+.sync-review summary {
+  min-height: 44px;
+  font-size: 0.8rem;
+  color: var(--teal);
+  font-weight: 600;
+  gap: 6px;
+}
+/* Icons, lists and amounts */
 .avatar,
 .category,
 .trip-art {
@@ -207,10 +391,114 @@ header .inline button {
   font-weight: 800;
   font-size: 1rem;
 }
+.status .avatar {
+  background: #d9f5ed;
+  color: #075e52;
+}
 details:nth-of-type(even) .avatar {
   background: #f0eafb;
   color: #615194;
 }
+.trip-art {
+  background: #168d79 url("/facets.svg");
+  color: white;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+}
+.card .trip-art {
+  width: 44px;
+  height: 44px;
+}
+.trip-title .trip-art {
+  width: 40px;
+  height: 40px;
+}
+.card:nth-of-type(3n + 2) .trip-art {
+  background-color: #715daa;
+}
+.card:nth-of-type(3n) .trip-art {
+  background-color: #31658e;
+}
+.item-title {
+  flex: 1;
+  min-width: 0;
+}
+.item-title small {
+  margin-top: 3px;
+  font-size: 0.78rem;
+}
+.balance {
+  text-align: right;
+  max-width: 38%;
+  line-height: 1.3;
+  font-size: 0.94rem;
+}
+.balance small {
+  color: inherit;
+  font-size: 0.74rem;
+}
+.credit {
+  color: var(--teal);
+}
+.debt {
+  color: var(--coral);
+}
+.even {
+  color: var(--muted);
+}
+.expense summary {
+  min-height: 74px;
+}
+.category {
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+  background: var(--mint);
+  color: var(--teal);
+}
+.food {
+  background: #ffefe0;
+  color: #aa4e15;
+}
+.travel {
+  background: var(--sky);
+  color: var(--blue);
+}
+.lodging {
+  background: #f1e9fc;
+  color: #6a4098;
+}
+.pending-line {
+  font-size: 0.9rem;
+  padding: 10px 0;
+}
+.pending-line summary {
+  min-height: 44px;
+}
+.totals {
+  background: #f3f7f6;
+  padding: 15px 12px;
+  border-radius: 8px;
+  margin: 16px 0;
+  gap: 0;
+}
+.totals > div {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+.totals > div + div {
+  border-left: 1px solid #cddbd6;
+  padding-left: 18px;
+}
+.totals strong {
+  font-size: 1.16rem;
+}
+.totals b {
+  font-size: 1rem;
+}
+/* Welcome and trip list */
 .scene {
   display: block;
   border-radius: 12px;
@@ -239,7 +527,7 @@ details:nth-of-type(even) .avatar {
   line-height: 1.13;
   letter-spacing: -0.048em;
 }
-.welcome h1 span {
+.welcome :where(h1) span {
   color: var(--teal);
 }
 .journey {
@@ -278,32 +566,6 @@ details:nth-of-type(even) .avatar {
   border-bottom: 3px solid transparent;
   color: var(--muted);
 }
-.switch button[aria-pressed="true"] {
-  color: var(--teal);
-  border-color: var(--teal);
-}
-.totals {
-  background: #f3f7f6;
-  padding: 15px 12px;
-  border-radius: 8px;
-  margin: 16px 0;
-  gap: 0;
-}
-.totals > div {
-  flex: 1;
-  min-width: 0;
-  padding: 0 8px;
-}
-.totals > div + div {
-  border-left: 1px solid #cddbd6;
-  padding-left: 18px;
-}
-.totals strong {
-  font-size: 1.16rem;
-}
-.totals b {
-  font-size: 1rem;
-}
 .empty {
   text-align: center;
   padding: 12px 0;
@@ -323,7 +585,7 @@ details:nth-of-type(even) .avatar {
   text-align: left;
   border: 0;
   border-bottom: 1px solid var(--line);
-  padding: 16px 0;
+  padding: 13px 0;
   border-radius: 0;
   color: var(--ink);
   font-size: 1rem;
@@ -331,444 +593,6 @@ details:nth-of-type(even) .avatar {
 }
 .card > svg {
   color: #87928f;
-}
-.trip-art {
-  background: #168d79 url("/facets.svg");
-  color: white;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-}
-.card:nth-of-type(3n + 2) .trip-art {
-  background-color: #715daa;
-}
-.card:nth-of-type(3n) .trip-art {
-  background-color: #31658e;
-}
-.item-title {
-  flex: 1;
-  min-width: 0;
-}
-.item-title small {
-  margin-top: 3px;
-  font-size: 0.78rem;
-}
-.balance {
-  text-align: right;
-  max-width: 38%;
-  line-height: 1.3;
-  font-size: 0.94rem;
-}
-.balance small {
-  color: inherit;
-  font-size: 0.74rem;
-}
-.credit {
-  color: var(--teal);
-}
-.debt {
-  color: var(--coral);
-}
-.even {
-  color: var(--muted);
-}
-.trip-title {
-  margin-top: 18px;
-}
-.trip-title h1 {
-  margin: 0;
-}
-.trip-title + .inline {
-  margin: 8px 0 16px;
-  font-size: 0.85rem;
-}
-.hero {
-  font-size: 1.05rem;
-}
-.hero strong {
-  font-size: 1.15em;
-}
-.quick-actions {
-  margin: 12px 0 18px;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.quick-actions button {
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.84rem;
-}
-.settle-action {
-  background: var(--coral);
-}
-.dock .add-expense {
-  position: absolute;
-  bottom: calc(100% + 14px);
-  right: 16px;
-  width: auto;
-  margin: 0;
-  gap: 7px;
-  padding: 0 18px;
-  font-size: 0.9rem;
-  min-height: 48px;
-  background: #087f6b;
-  box-shadow: 0 4px 10px #103e3638;
-  border-radius: 24px;
-}
-html {
-  scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom));
-}
-.hero ~ h2 {
-  margin: 0 -20px;
-  padding: 9px 20px;
-  background: #f1f5f4;
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-.empty-bills {
-  text-align: center;
-  padding: 24px 0 12px;
-  color: var(--muted);
-}
-section,
-details {
-  border-bottom: 1px solid var(--line);
-  padding: 12px 0;
-}
-details {
-  padding: 2px 0;
-}
-section button,
-details button {
-  margin: 6px 6px 6px 0;
-  display: inline-flex;
-}
-summary {
-  font-weight: 700;
-  cursor: pointer;
-  min-height: 58px;
-  padding: 8px 0;
-  list-style: none;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-summary::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  transform: rotate(45deg);
-  border-right: 2px solid #92a3a0;
-  border-top: 2px solid #92a3a0;
-  margin-left: auto;
-  margin-right: 4px;
-  flex-shrink: 0;
-}
-details[open] > summary::after {
-  transform: rotate(135deg);
-}
-summary > b,
-summary > small {
-  margin-left: auto;
-  text-align: right;
-}
-summary:has(> b, > small)::after {
-  margin-left: 2px;
-}
-.expense summary {
-  min-height: 74px;
-}
-.category {
-  width: 40px;
-  height: 40px;
-  border-radius: 7px;
-  background: var(--mint);
-  color: var(--teal);
-}
-.food {
-  background: #ffefe0;
-  color: #aa4e15;
-}
-.travel {
-  background: var(--sky);
-  color: var(--blue);
-}
-.lodging {
-  background: #f1e9fc;
-  color: #6a4098;
-}
-.pending-line {
-  font-size: 0.9rem;
-  padding: 10px 0;
-}
-.pending-line summary {
-  min-height: 44px;
-}
-form {
-  padding-top: 6px;
-}
-form h2 {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-}
-label {
-  display: block;
-  font-size: 0.92rem;
-  font-weight: 650;
-  margin: 14px 0;
-}
-input,
-select {
-  width: 100%;
-  background: white;
-  padding: 9px 10px;
-  border: 1px solid #b4c8c2;
-  margin-top: 6px;
-  font-size: 1rem;
-}
-input[type="checkbox"] {
-  width: 22px;
-  min-width: 22px;
-  margin: 0;
-  accent-color: var(--teal);
-}
-input.num,
-input[name="label"],
-input[name="name"] {
-  border: 0;
-  border-bottom: 2px solid #b5d5cc;
-  border-radius: 0;
-}
-input[name="label"] {
-  font-size: 1.18rem;
-}
-input.num {
-  width: 36%;
-  text-align: right;
-  margin: 0;
-  font-size: 1.05rem;
-}
-input:focus {
-  border-color: var(--teal);
-}
-form > .row {
-  flex-wrap: wrap;
-  min-height: 52px;
-}
-form label.inline {
-  margin: 4px 0;
-}
-.dock {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(100%, 590px);
-  background: white;
-  border-top: 1px solid var(--line);
-  padding: 3px 6px calc(4px + env(safe-area-inset-bottom));
-  box-shadow: 0 -2px 8px #08292208;
-  gap: 0;
-  z-index: 2;
-}
-nav {
-  gap: 0;
-}
-nav button {
-  flex: 1;
-  flex-direction: column;
-  font-size: 0.74rem;
-  gap: 3px;
-  padding: 7px 0;
-  background: transparent;
-  color: var(--muted);
-  border: 0;
-}
-nav button[aria-current] {
-  color: var(--teal);
-  font-weight: 800;
-}
-aside {
-  position: sticky;
-  top: 8px;
-  z-index: 3;
-  background: #fff0eb;
-  color: #892a14;
-  padding: 12px 16px;
-  border-radius: 8px;
-  margin: 12px 0;
-}
-aside[role="status"] {
-  background: var(--mint);
-  color: var(--teal);
-}
-aside button {
-  display: inline-flex;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-@media (max-width: 370px) {
-  main {
-    padding-inline: 14px;
-  }
-  header,
-  .hero ~ h2 {
-    margin-inline: -14px;
-  }
-  .status {
-    gap: 6px;
-  }
-  .card,
-  .expense summary {
-    gap: 7px;
-  }
-  .card .trip-art {
-    width: 38px;
-    height: 38px;
-  }
-  .card > svg {
-    display: none;
-  }
-  .totals > div + div {
-    padding-left: 10px;
-  }
-  .balance {
-    font-size: 0.85rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  button {
-    transition: none;
-  }
-}
-
-@media (max-height: 480px) {
-  .dock {
-    position: static;
-    transform: none;
-    margin: 16px auto 0;
-  }
-  .dock .add-expense {
-    position: static;
-    margin: 10px auto;
-  }
-  .trip-view {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
-.route {
-  padding: 8px 0;
-}
-.route b {
-  flex-shrink: 0;
-  color: var(--teal);
-}
-.payment {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.payment input {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-.payment [role="alert"] {
-  color: #913314;
-  background: #fff2e9;
-  padding: 12px;
-  border-radius: 8px;
-}
-
-.trip-view:not(:has(.add-expense)) {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
-}
-nav button[aria-current] svg {
-  stroke-width: 2.5;
-}
-nav button[aria-current]::before {
-  content: "";
-  width: 32px;
-  height: 3px;
-  position: absolute;
-  top: 0;
-  border-radius: 0 0 4px 4px;
-  background: var(--teal);
-}
-button:disabled {
-  cursor: not-allowed;
-}
-header button:focus-visible {
-  outline-color: white;
-}
-.payment label {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  align-items: center;
-  margin: 6px 0;
-  font-size: 0.83rem;
-  color: var(--muted);
-}
-.payment select,
-.payment input {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  padding-inline: 6px;
-}
-.payment input {
-  border-color: var(--teal);
-  font-size: 1.35rem;
-}
-.payment small {
-  text-align: right;
-  margin: 10px 0;
-}
-.payment .primary {
-  width: auto;
-  margin: 16px 0 0 auto;
-}
-.payment .inline {
-  justify-content: flex-end;
-}
-.payment :is(input, select) {
-  scroll-margin-top: 80px;
-}
-
-.workspace header button:focus-visible {
-  outline-color: var(--teal);
-}
-.workspace header {
-  font-size: 19px;
-  min-height: 58px;
-  padding-block: calc(6px + env(safe-area-inset-top)) 6px;
-}
-.workspace header img {
-  width: 29px;
-  height: 29px;
-}
-.status {
-  margin: 0 0 6px;
-  padding: 8px 0;
-  border: 0;
-}
-.status .avatar {
-  background: #d9f5ed;
-  color: #075e52;
-}
-.status .inline {
-  color: var(--teal);
-}
-.account-status {
-  font-size: 0.73rem;
 }
 .new-trip {
   padding: 6px 0 6px 10px;
@@ -789,13 +613,6 @@ header button:focus-visible {
 .trip-summary strong {
   font-size: 1.22rem;
 }
-.card {
-  padding: 13px 0;
-}
-.card .trip-art {
-  width: 44px;
-  height: 44px;
-}
 .create-trip .scene {
   margin: 16px 0 20px;
 }
@@ -803,6 +620,66 @@ header button:focus-visible {
 .add-guest .primary {
   width: auto;
   margin-left: auto;
+}
+/* Trip and people */
+.trip-title {
+  margin-top: 18px;
+}
+.trip-title h1 {
+  margin: 0;
+  font-size: 1.36rem;
+}
+.trip-title + .inline {
+  margin: 6px 0 14px;
+  font-size: 0.8rem;
+}
+
+.hero {
+  font-size: 0.96rem;
+}
+.hero .totals {
+  padding: 10px 4px;
+  margin: 12px 0;
+}
+.hero strong {
+  font-size: 1.15em;
+}
+.quick-actions {
+  margin: 12px 0 18px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.quick-actions button {
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+.dock .add-expense {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  right: 16px;
+  width: auto;
+  margin: 0;
+  gap: 7px;
+  padding: 0 18px;
+  font-size: 0.9rem;
+  min-height: 48px;
+  background: #087f6b;
+  box-shadow: 0 4px 10px #103e3638;
+  border-radius: 24px;
+}
+.hero ~ h2 {
+  margin: 0 -20px;
+  padding: 9px 20px;
+  background: #f1f5f4;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.empty-bills {
+  text-align: center;
+  padding: 24px 0 12px;
+  color: var(--muted);
 }
 .add-guest {
   display: flex;
@@ -831,48 +708,15 @@ header button:focus-visible {
   border: 0;
   gap: 6px;
 }
-.invite-actions button:last-child {
-  color: var(--muted);
-  font-weight: 550;
-}
+
 .count {
   display: inline;
   margin-left: 6px;
   letter-spacing: 0;
 }
-.sync-review summary {
-  min-height: 44px;
-  font-size: 0.8rem;
-  color: var(--teal);
-  font-weight: 600;
-  gap: 6px;
-}
-.trip-title .trip-art {
-  width: 40px;
-  height: 40px;
-}
-.trip-title h1 {
-  font-size: 1.36rem;
-}
-.trip-title + .inline {
-  margin: 6px 0 14px;
-  font-size: 0.8rem;
-}
+/* Expenses and collections */
 .trip-view h2 {
   margin: 20px 0 8px;
-}
-.trip-view .hero ~ h2 {
-  margin: 0 -20px;
-}
-.trip-view .hero {
-  font-size: 0.96rem;
-}
-.hero .totals {
-  padding: 10px 4px;
-  margin: 12px 0;
-}
-.hero .totals b {
-  font-size: 0.93rem;
 }
 .activity {
   margin-bottom: 14px;
@@ -932,28 +776,157 @@ header button:focus-visible {
   width: auto;
   margin-left: auto;
 }
+.trip-view .hero ~ h2 {
+  margin: 0 -20px;
+}
+/* Settlement */
+.route {
+  padding: 8px 0;
+}
+.route b {
+  flex-shrink: 0;
+  color: var(--teal);
+  max-width: 50%;
+  text-align: right;
+}
+
+.payment [role="alert"] {
+  color: #913314;
+  background: #fff2e9;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.payment label {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  margin: 6px 0;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.payment select,
+.payment input {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  padding-inline: 6px;
+}
+.payment input {
+  border-color: var(--teal);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.payment small {
+  text-align: right;
+  margin: 10px 0;
+}
+.payment .primary {
+  width: auto;
+  margin: 16px 0 0 auto;
+}
+.payment .inline {
+  justify-content: flex-end;
+}
+.payment :is(input, select) {
+  scroll-margin-top: 80px;
+}
+
 .member-balance summary,
 .route {
   font-size: 0.9rem;
 }
+.receipt small {
+  margin: 6px 0;
+}
 .member-balance summary b {
   max-width: 49%;
   text-align: right;
-}
-.route b {
-  max-width: 50%;
-  text-align: right;
-}
-.receipt small {
-  margin: 6px 0;
 }
 .trip-view .payment {
   margin-top: 0;
   padding-top: 0;
   border: 0;
 }
-.payment label {
-  grid-template-columns: 92px minmax(0, 1fr);
+/* Selected navigation and action states */
+nav button[aria-current] svg {
+  stroke-width: 2.5;
+}
+nav button[aria-current] {
+  color: var(--teal);
+  font-weight: 800;
+}
+header .inline button {
+  margin-left: -12px;
+}
+header button:focus-visible {
+  outline-color: white;
+}
+.invite-actions button:last-child {
+  color: var(--muted);
+  font-weight: 550;
+}
+.workspace header button:focus-visible {
+  outline-color: var(--teal);
+}
+.switch button[aria-pressed="true"] {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.hero .totals b {
+  font-size: 0.93rem;
+}
+/* Small screens and motion */
+@media (max-width: 370px) {
+  main {
+    padding-inline: 14px;
+  }
+  header,
+  .hero ~ h2 {
+    margin-inline: -14px;
+  }
+  .status {
+    gap: 6px;
+  }
+  .card,
+  .expense summary {
+    gap: 7px;
+  }
+  .card .trip-art {
+    width: 38px;
+    height: 38px;
+  }
+  .card > svg {
+    display: none;
+  }
+  .totals > div + div {
+    padding-left: 10px;
+  }
+  .balance {
+    font-size: 0.85rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
+
+@media (max-height: 480px) {
+  .dock {
+    position: static;
+    transform: none;
+    margin: 16px auto 0;
+  }
+  .dock .add-expense {
+    position: static;
+    margin: 10px auto;
+  }
+  .trip-view {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 @media (max-width: 370px) {
   .trip-view .hero ~ h2 {
