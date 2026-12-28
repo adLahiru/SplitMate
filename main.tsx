@@ -4,9 +4,7 @@ import { Updates } from "./updates";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  CalendarDays,
   UserRoundPlus,
-  HandCoins,
   Plus,
   Wallet,
   Users,
@@ -594,14 +592,16 @@ function App() {
             <>
               <div className="trip-title">
                 <span className="trip-art">
-                  <Mountain size={27} />
+                  <Mountain size={24} />
                 </span>
-                <h1>{s.title}</h1>
+                <div>
+                  <h1>{s.title}</h1>
+                  <small>
+                    {tripInfo(s.date, s.people)}
+                    {s.closed ? " · Closed" : ""}
+                  </small>
+                </div>
               </div>
-              <p className="inline">
-                <CalendarDays size={16} />
-                {tripInfo(s.date, s.people)} {s.closed ? " · Closed" : ""}
-              </p>
               {page === "Overview" && (
                 <>
                   <div className="hero">
@@ -627,25 +627,26 @@ function App() {
                     </div>
                   </div>
                   {!s.closed && (
-                    <>
-                      <div className="quick-actions">
-                        <button
-                          type="button"
-                          className="settle-action"
-                          onClick={() => navigate("Settle")}
-                        >
-                          <HandCoins size={18} />
-                          Settle up
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate("People")}
-                        >
-                          <UserRoundPlus size={18} />
-                          Add people
-                        </button>
-                      </div>
-                    </>
+                    <div className="quick-actions">
+                      <button
+                        type="button"
+                        className="settle-action"
+                        onClick={() => navigate("Settle")}
+                      >
+                        Settle up
+                      </button>
+                      <button type="button" onClick={() => navigate("People")}>
+                        Add people
+                      </button>
+                      <button
+                        type="button"
+                        className="add-expense"
+                        onClick={() => navigate("Bill")}
+                      >
+                        <Plus size={16} />
+                        Add expense
+                      </button>
+                    </div>
                   )}
                   <h2>Expenses</h2>
                   {!Object.keys(s.bills).length && (
@@ -766,6 +767,7 @@ function App() {
                   </details>
                   {admin && (
                     <button
+                      className="trip-state"
                       type="button"
                       onClick={() => {
                         if (
@@ -918,16 +920,6 @@ function App() {
                 <Cash {...{ s, me, submit, page, name, report }} />
               )}
               <div className="dock">
-                {page === "Overview" && !s.closed && (
-                  <button
-                    type="button"
-                    className="primary add-expense"
-                    onClick={() => navigate("Bill")}
-                  >
-                    <Plus size={21} />
-                    Add expense
-                  </button>
-                )}
                 <nav aria-label="Trip">
                   {tabs.map((t, k) => {
                     const Icon = icons[k];

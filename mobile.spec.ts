@@ -296,6 +296,13 @@ test("compact actions and custom transfers on narrow phones", async ({
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
+      const actions = page.locator(".quick-actions button");
+      if (await actions.count()) {
+        const positions = await actions.evaluateAll((nodes) =>
+          nodes.map((n) => n.getBoundingClientRect().top),
+        );
+        expect(new Set(positions).size).toBe(1);
+      }
       const clipped = await page
         .locator("button:visible")
         .evaluateAll((nodes) =>
@@ -338,7 +345,7 @@ test("compact actions and custom transfers on narrow phones", async ({
   const buttons = await page
     .locator(".quick-actions button")
     .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().width));
-  expect(buttons).toHaveLength(2);
+  expect(buttons).toHaveLength(3);
   expect(Math.max(...buttons)).toBeLessThan(150);
   await click("Settle up");
   await fits();

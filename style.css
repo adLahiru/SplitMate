@@ -30,7 +30,7 @@ main {
   overflow-wrap: anywhere;
 }
 .trip-view {
-  padding-bottom: calc(175px + env(safe-area-inset-bottom));
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
 }
 fieldset {
   min-width: 0;
@@ -106,7 +106,7 @@ svg {
   flex-shrink: 0;
 }
 html {
-  scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
 }
 .sr-only {
   position: absolute;
@@ -333,9 +333,7 @@ aside[role="status"] {
   background: var(--mint);
   color: var(--teal);
 }
-.trip-view:not(:has(.add-expense)) {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
-}
+
 /* Header and account */
 .workspace header {
   font-size: 19px;
@@ -448,7 +446,8 @@ details:nth-of-type(even) .avatar {
   color: var(--muted);
 }
 .expense summary {
-  min-height: 74px;
+  min-height: 60px;
+  font-size: 0.93rem;
 }
 .category {
   width: 40px;
@@ -585,7 +584,7 @@ details:nth-of-type(even) .avatar {
   text-align: left;
   border: 0;
   border-bottom: 1px solid var(--line);
-  padding: 13px 0;
+  padding: 10px 0;
   border-radius: 0;
   color: var(--ink);
   font-size: 1rem;
@@ -600,9 +599,9 @@ details:nth-of-type(even) .avatar {
   border: 0;
 }
 .trip-summary {
-  background: none;
-  padding: 0;
-  margin: 6px 0 16px;
+  background: linear-gradient(110deg, #f5f3fa, #e4f6ef);
+  padding: 16px;
+  margin: 6px 0 10px;
 }
 .trip-summary > div:first-child {
   padding-left: 0;
@@ -622,56 +621,80 @@ details:nth-of-type(even) .avatar {
   margin-left: auto;
 }
 /* Trip and people */
-.trip-title {
-  margin-top: 18px;
-}
+
 .trip-title h1 {
   margin: 0;
   font-size: 1.36rem;
 }
-.trip-title + .inline {
-  margin: 6px 0 14px;
-  font-size: 0.8rem;
+.trip-title small {
+  margin-top: 3px;
 }
-
+.trip-view header {
+  font-size: 18px;
+  padding-block: calc(5px + env(safe-area-inset-top)) 5px;
+  min-height: 54px;
+}
+.trip-view .trip-title {
+  margin: 16px 0 12px;
+}
+.trip-state {
+  border: none;
+  color: var(--muted);
+  padding-inline: 0;
+}
 .hero {
   font-size: 0.96rem;
 }
 .hero .totals {
   padding: 10px 4px;
-  margin: 12px 0;
+  margin: 10px 0 6px;
 }
 .hero strong {
   font-size: 1.15em;
 }
 .quick-actions {
-  margin: 12px 0 18px;
+  margin: 6px 0 10px;
   gap: 8px;
   flex-wrap: wrap;
 }
+/* Keep the hit area taller than the visible button face. */
 .quick-actions button {
-  gap: 6px;
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+  gap: 4px;
   padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
 }
-.dock .add-expense {
+.quick-actions button::before {
+  content: "";
   position: absolute;
-  bottom: calc(100% + 14px);
-  right: 16px;
-  width: auto;
-  margin: 0;
-  gap: 7px;
-  padding: 0 18px;
-  font-size: 0.9rem;
-  min-height: 48px;
-  background: #087f6b;
-  box-shadow: 0 4px 10px #103e3638;
-  border-radius: 24px;
+  inset: 5px 0;
+  z-index: -1;
+  border-radius: 5px;
+  background: white;
+  box-shadow:
+    0 1px 2px #22383326,
+    inset 0 0 0 1px #d9e0de;
+}
+.quick-actions .settle-action,
+.quick-actions .add-expense {
+  color: white;
+}
+.quick-actions .settle-action::before {
+  background: var(--coral);
+  box-shadow: 0 1px 2px #54241140;
+}
+.quick-actions .add-expense::before {
+  background: var(--teal);
+  box-shadow: 0 1px 2px #08423340;
 }
 .hero ~ h2 {
   margin: 0 -20px;
-  padding: 9px 20px;
+  padding: 6px 20px;
   background: #f1f5f4;
   font-size: 0.88rem;
   color: var(--muted);
@@ -716,7 +739,7 @@ details:nth-of-type(even) .avatar {
 }
 /* Expenses and collections */
 .trip-view h2 {
-  margin: 20px 0 8px;
+  margin: 16px 0 6px;
 }
 .activity {
   margin-bottom: 14px;
@@ -920,10 +943,7 @@ header button:focus-visible {
     transform: none;
     margin: 16px auto 0;
   }
-  .dock .add-expense {
-    position: static;
-    margin: 10px auto;
-  }
+
   .trip-view {
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -932,7 +952,14 @@ header button:focus-visible {
   .trip-view .hero ~ h2 {
     margin-inline: -14px;
   }
+  .quick-actions {
+    gap: 6px;
+  }
+  .quick-actions .add-expense svg {
+    display: none;
+  }
   .quick-actions button {
-    padding-inline: 9px;
+    padding-inline: 8px;
+    font-size: 0.78rem;
   }
 }
