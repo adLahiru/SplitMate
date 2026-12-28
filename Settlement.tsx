@@ -18,7 +18,7 @@ export function Settlement({
   const routes = suggestions(s.net);
   const first = routes.find((r) => canPay(r.from));
   const [sender, setSender] = useState(first?.from ?? me);
-  const from = canPay(sender) ? sender : me;
+  const from = canPay(sender) ? sender : "";
   const choices = routes.filter(
     (r) => r.from === from && members.includes(r.to),
   );
@@ -53,7 +53,7 @@ export function Settlement({
     /* Show validation on submission. */
   }
   const warning =
-    to && amount
+    from && to && amount
       ? !suggested
         ? `No payment to ${name(to)} is suggested for ${name(from)}. Record ${money(amount)} anyway?`
         : amount > suggested
@@ -62,19 +62,11 @@ export function Settlement({
       : "";
   return (
     <>
-      {routes.map((r) => (
-        <div className="row route" key={r.from + r.to}>
-          <span>
-            {name(r.from)} → {name(r.to)}
-          </span>
-          <b>{money(r.amount)}</b>
-        </div>
-      ))}
       <form
         className="payment"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (sending.current || !to) return;
+          if (sending.current || !from || !to) return;
           if (!amount) {
             setError("Enter a positive amount with up to two decimal places.");
             return;
@@ -93,16 +85,17 @@ export function Settlement({
           }
         }}
       >
-        <h3>Record a payment</h3>
         <label>
           Paid by
           <select
+            required
             value={from}
             onChange={(e) => {
               const id = e.target.value;
               change(id, routes.find((r) => r.from === id)?.to ?? "");
             }}
           >
+            {!from && <option value="">Choose a payer</option>}
             {members.filter(canPay).map((id) => (
               <option key={id} value={id}>
                 {name(id)}
@@ -170,6 +163,15 @@ export function Settlement({
           </button>
         )}
       </form>
+      {!!routes.length && <h2>Suggested payments</h2>}{" "}
+      {routes.map((r) => (
+        <div className="row route" key={r.from + r.to}>
+          <span>
+            {name(r.from)} → {name(r.to)}
+          </span>
+          <b>{money(r.amount)}</b>
+        </div>
+      ))}
     </>
   );
 }

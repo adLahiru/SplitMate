@@ -840,3 +840,126 @@ header button:focus-visible {
   margin-left: 6px;
   letter-spacing: 0;
 }
+.sync-review summary {
+  min-height: 44px;
+  font-size: 0.8rem;
+  color: var(--teal);
+  font-weight: 600;
+  gap: 6px;
+}
+.trip-title .trip-art {
+  width: 40px;
+  height: 40px;
+}
+.trip-title h1 {
+  font-size: 1.36rem;
+}
+.trip-title + .inline {
+  margin: 6px 0 14px;
+  font-size: 0.8rem;
+}
+.trip-view h2 {
+  margin: 20px 0 8px;
+}
+.trip-view .hero ~ h2 {
+  margin: 0 -20px;
+}
+.trip-view .hero {
+  font-size: 0.96rem;
+}
+.hero .totals {
+  padding: 10px 4px;
+  margin: 12px 0;
+}
+.hero .totals b {
+  font-size: 0.93rem;
+}
+.activity {
+  margin-bottom: 14px;
+}
+.activity p {
+  font-size: 0.88rem;
+  border-left: 2px solid #a2dacc;
+  padding-left: 12px;
+}
+.activity strong {
+  color: var(--ink);
+}
+.expense-form h2,
+.collection h2 {
+  font-size: 0.95rem;
+  margin: 16px 0 4px;
+}
+.expense-form label.row,
+.collection label.row {
+  margin: 0;
+  min-height: 48px;
+  font-weight: 550;
+}
+.expense-form input.num,
+.collection input.num {
+  font-weight: 600;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.expense-total,
+.fund-summary,
+.receipt {
+  border-radius: 8px;
+  background: #edf8f5;
+  padding: 12px;
+  margin-top: 12px;
+}
+.expense-total span,
+.fund-summary strong,
+.receipt b {
+  color: var(--teal);
+}
+.fund-summary strong {
+  display: block;
+  font-size: 1.5rem;
+  margin-block: 4px;
+}
+.expense-form .inline {
+  flex: 1;
+  min-width: 0;
+}
+.expense-form p {
+  font-size: 0.84rem;
+}
+.expense-form .primary,
+.collection .primary {
+  width: auto;
+  margin-left: auto;
+}
+.member-balance summary,
+.route {
+  font-size: 0.9rem;
+}
+.member-balance summary b {
+  max-width: 49%;
+  text-align: right;
+}
+.route b {
+  max-width: 50%;
+  text-align: right;
+}
+.receipt small {
+  margin: 6px 0;
+}
+.trip-view .payment {
+  margin-top: 0;
+  padding-top: 0;
+  border: 0;
+}
+.payment label {
+  grid-template-columns: 92px minmax(0, 1fr);
+}
+@media (max-width: 370px) {
+  .trip-view .hero ~ h2 {
+    margin-inline: -14px;
+  }
+  .quick-actions button {
+    padding-inline: 9px;
+  }
+}

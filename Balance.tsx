@@ -1,5 +1,6 @@
 import {
   BedDouble,
+  Ticket,
   Car,
   ShoppingBag,
   Utensils,
@@ -52,7 +53,9 @@ export function Category({
           ? BedDouble
           : /grocer|shop|market/i.test(label)
             ? ShoppingBag
-            : ReceiptText;
+            : /entry|ticket|museum|tour/i.test(label)
+              ? Ticket
+              : ReceiptText;
   return (
     <span
       className={`category ${Icon === Utensils ? "food" : Icon === Car ? "travel" : Icon === BedDouble ? "lodging" : ""}`}

@@ -317,7 +317,7 @@ function App() {
       )}
       {data && (
         <fieldset disabled={busy}>
-          {(home || data.pending.length > 0) && (
+          {home && (
             <div className="row status">
               <span className="avatar" aria-hidden="true">
                 {data.name.trim().slice(0, 1).toUpperCase()}
@@ -404,8 +404,20 @@ function App() {
             </button>
           )}
           {data.pending.length > 0 && (
-            <details open={data.conflict}>
-              <summary>Review pending edits</summary>
+            <details className="sync-review" open={data.conflict}>
+              <summary>
+                <RefreshCw size={15} />
+                {data.pending.length} pending ·{" "}
+                {data.conflict ? "Review conflict" : "Review pending edits"}
+              </summary>
+              {!home && (
+                <button
+                  type="button"
+                  onClick={() => run(() => refresh(subject))}
+                >
+                  Sync
+                </button>
+              )}
               {data.pending.map((p) => (
                 <div key={p.id} className="pending-line">
                   {p.c.type} ·{" "}
@@ -722,14 +734,30 @@ function App() {
                         )}
                       </details>
                     ))}
-                  <details>
+                  <details className="activity">
                     <summary>Activity log</summary>
                     {trip?.entries
                       .slice()
                       .reverse()
                       .map(({ actor, c, id }) => (
                         <p key={id}>
-                          {name(actor)} · {c.type} {"label" in c && c.label}{" "}
+                          <strong>{name(actor)}</strong> ·{" "}
+                          {c.type === "send"
+                            ? "Recorded payment"
+                            : c.type === "confirm"
+                              ? "Confirmed receipt"
+                              : c.type === "bill"
+                                ? "Added expense"
+                                : c.type === "guest"
+                                  ? "Added guest"
+                                  : c.type}{" "}
+                          {c.type === "send" && (
+                            <small>
+                              {name(c.from)} → {name(c.to)}
+                            </small>
+                          )}
+                          {c.type === "guest" && c.name}{" "}
+                          {"label" in c && c.label}{" "}
                           {"amount" in c && money(c.amount)}{" "}
                           {"member" in c && name(c.member)}{" "}
                           {"reason" in c && c.reason}
@@ -967,8 +995,11 @@ function Cash({
   if (page === "Fund")
     return (
       <>
-        <h2>Common fund · {money(s.fund)}</h2>
-        <p>Kept by {name(s.keeper)}</p>
+        <div className="fund-summary">
+          <small>Common fund</small>
+          <strong>{money(s.fund)}</strong>
+          <small>Kept by {name(s.keeper)}</small>
+        </div>
         {Object.entries(s.rounds).map(([round, r]) => (
           <section key={round}>
             <h3>
@@ -1004,7 +1035,7 @@ function Cash({
         {keeper && (
           <>
             <form
-              className="create-trip"
+              className="collection"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -1076,44 +1107,26 @@ function Cash({
   );
   return (
     <>
-      <h2>Balances</h2>
-      {ids.map((i) => (
-        <details key={i}>
-          <summary>
-            <span className="avatar" aria-hidden="true">
-              {name(i).slice(0, 1).toUpperCase()}
-            </span>{" "}
-            {name(i)}{" "}
-            <b
-              className={
-                s.net[i] < 0 ? "debt" : s.net[i] > 0 ? "credit" : "even"
-              }
-            >
-              {s.net[i] < 0 ? "Owes " : s.net[i] ? "Gets " : ""}
-              {money(Math.abs(s.net[i]))}
-            </b>
-          </summary>
-          {Object.entries(s.bills).map(([id, b]) => (
-            <p key={id}>
-              {b.label} ·{" "}
-              {money(
-                ((b.paid[i] || 0) - (b.shares[i] || 0)) * (b.refund ? -1 : 1),
-              )}
-            </p>
-          ))}
-          <p>Includes confirmed transfers and fund movements.</p>
-        </details>
-      ))}
       <h2>Settle up</h2>
       {pending.map(([target, p]) => (
-        <section key={target}>
-          {name(p.from)} → {name(p.to)} · {money(p.amount)}
-          <p>{p.status}</p>
+        <section className="receipt" key={target}>
+          <div className="row">
+            <strong>
+              {name(p.from)} → {name(p.to)}
+            </strong>
+            <b>{money(p.amount)}</b>
+          </div>
+          <small>
+            {p.status === "pending"
+              ? "Waiting for receipt confirmation"
+              : "Payment disputed"}
+          </small>
           {p.status === "pending"
             ? (p.to === me || (admin && s.people[p.to].guest)) && (
                 <>
                   <button
                     type="button"
+                    className="settle-action"
                     onClick={() => submit({ type: "confirm", target })}
                   >
                     Confirm receipt
@@ -1146,6 +1159,34 @@ function Cash({
           </>
         )
       )}
+      <h2>Balances</h2>
+      {ids.map((i) => (
+        <details className="member-balance" key={i}>
+          <summary>
+            <span className="avatar" aria-hidden="true">
+              {name(i).slice(0, 1).toUpperCase()}
+            </span>{" "}
+            {name(i)}{" "}
+            <b
+              className={
+                s.net[i] < 0 ? "debt" : s.net[i] > 0 ? "credit" : "even"
+              }
+            >
+              {s.net[i] < 0 ? "Owes " : s.net[i] ? "Gets " : ""}
+              {money(Math.abs(s.net[i]))}
+            </b>
+          </summary>
+          {Object.entries(s.bills).map(([id, b]) => (
+            <p key={id}>
+              {b.label} ·{" "}
+              {money(
+                ((b.paid[i] || 0) - (b.shares[i] || 0)) * (b.refund ? -1 : 1),
+              )}
+            </p>
+          ))}
+          <p>Includes confirmed transfers and fund movements.</p>
+        </details>
+      ))}
     </>
   );
 }

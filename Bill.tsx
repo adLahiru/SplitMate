@@ -75,6 +75,7 @@ export function Bill({
   }
   return (
     <form
+      className="expense-form"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -130,7 +131,7 @@ export function Bill({
           />
         </label>
       ))}
-      <b className="row">
+      <b className="row expense-total">
         Total <span>{money(total)}</span>
       </b>
       <h2>Split between</h2>
@@ -183,7 +184,11 @@ export function Bill({
           <input required name="reason" maxLength={80} />
         </label>
       )}
-      <p aria-live="polite">{error}</p>
+      <p aria-live="polite">
+        {error === "Enter a payment above zero"
+          ? "Enter the amount each person paid."
+          : error}
+      </p>
       <button type="submit" className="primary" disabled={!!error}>
         Save {original ? "refund" : "expense"} · {money(total)}
       </button>
