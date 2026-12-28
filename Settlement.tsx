@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState, useRef } from "react";
 import { money, type State, type Submit } from "./Bill";
 import { cents, suggestions } from "./ledger";
@@ -85,44 +86,63 @@ export function Settlement({
           }
         }}
       >
-        <label>
-          Paid by
-          <select
-            required
-            value={from}
-            onChange={(e) => {
-              const id = e.target.value;
-              change(id, routes.find((r) => r.from === id)?.to ?? "");
-            }}
-          >
-            {!from && <option value="">Choose a payer</option>}
-            {members.filter(canPay).map((id) => (
-              <option key={id} value={id}>
-                {name(id)}
-                {id === me ? " (you)" : " (guest)"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Paid to
-          <select
-            required
-            value={to}
-            onChange={(e) => change(from, e.target.value)}
-          >
-            <option value="">Choose a member</option>
-            {recipients.map((id) => (
-              <option key={id} value={id}>
-                {name(id)}
-                {choices.some((r) => r.to === id) ? " · Suggested" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Amount (Rs.)
+        <div className="transfer">
+          <label>
+            Paid by
+            <span aria-hidden="true" className="avatar">
+              {from ? name(from).slice(0, 1).toUpperCase() : "?"}
+            </span>
+            <span aria-hidden="true" className="choice">
+              {from ? name(from) : "Choose payer"} <ChevronDown size={15} />
+            </span>
+            <select
+              aria-label="Paid by"
+              required
+              value={from}
+              onChange={(e) => {
+                const id = e.target.value;
+                change(id, routes.find((r) => r.from === id)?.to ?? "");
+              }}
+            >
+              {!from && <option value="">Choose a payer</option>}
+              {members.filter(canPay).map((id) => (
+                <option key={id} value={id}>
+                  {name(id)}
+                  {id === me ? " (you)" : " (guest)"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ArrowRight aria-hidden="true" size={22} />
+          <label>
+            Paid to
+            <span aria-hidden="true" className="avatar">
+              {to ? name(to).slice(0, 1).toUpperCase() : "?"}
+            </span>
+            <span aria-hidden="true" className="choice">
+              {to ? name(to) : "Choose member"} <ChevronDown size={15} />
+            </span>
+            <select
+              aria-label="Paid to"
+              required
+              value={to}
+              onChange={(e) => change(from, e.target.value)}
+            >
+              <option value="">Choose a member</option>
+              {recipients.map((id) => (
+                <option key={id} value={id}>
+                  {name(id)}
+                  {choices.some((r) => r.to === id) ? " · Suggested" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="amount-field">
+          <span className="sr-only">Amount (Rs.)</span>
+          <span aria-hidden="true">Rs.</span>
           <input
+            aria-label="Amount (Rs.)"
             inputMode="decimal"
             required
             placeholder="0.00"
@@ -163,7 +183,7 @@ export function Settlement({
           </button>
         )}
       </form>
-      {!!routes.length && <h2>Suggested payments</h2>}{" "}
+      {!!routes.length && <h2>Suggested payments</h2>}
       {routes.map((r) => (
         <div className="row route" key={r.from + r.to}>
           <span>

@@ -134,19 +134,21 @@ export function Bill({
       <b className="row expense-total">
         Total <span>{money(total)}</span>
       </b>
-      <h2>Split between</h2>
-      <select
-        aria-label="Split method"
-        value={mode}
-        onChange={(e) => {
-          choose(e.target.value as Purchase["mode"]);
-          set({});
-        }}
-      >
-        {["Equal", "Exact", "Percent", "Weight"].map((m) => (
-          <option key={m}>{m}</option>
-        ))}
-      </select>
+      <div className="row split-method">
+        <h2>Split between</h2>
+        <select
+          aria-label="Split method"
+          value={mode}
+          onChange={(e) => {
+            choose(e.target.value as Purchase["mode"]);
+            set({});
+          }}
+        >
+          {["Equal", "Exact", "Percent", "Weight"].map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      </div>
       {members.map((i) => (
         <div className="row" key={i}>
           <label className="inline">

@@ -349,6 +349,26 @@ test("compact actions and custom transfers on narrow phones", async ({
   expect(Math.max(...buttons)).toBeLessThan(150);
   await click("Settle up");
   await fits();
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 640 });
+    const controls = await page
+      .locator(".transfer select, .amount-field input, .payment button")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => {
+          const box = n.getBoundingClientRect();
+          return (
+            box.width >= 44 &&
+            box.height >= 44 &&
+            box.top >= 0 &&
+            document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            ) === n
+          );
+        }),
+      );
+    expect(controls).toEqual([true, true, true, true]);
+  }
   const paidBy = page.getByLabel("Paid by");
   await paidBy.selectOption({ label: "Alex (guest)" });
   const paidTo = page.getByLabel("Paid to");

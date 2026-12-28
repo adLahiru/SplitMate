@@ -152,14 +152,14 @@ details {
 }
 section button,
 details button {
-  margin: 6px 6px 6px 0;
+  margin: 4px 8px 4px 0;
   display: inline-flex;
 }
 summary {
   font-weight: 700;
   cursor: pointer;
-  min-height: 58px;
-  padding: 8px 0;
+  min-height: 52px;
+  padding: 6px 0;
   list-style: none;
 }
 summary::-webkit-details-marker {
@@ -264,15 +264,18 @@ input.num {
   margin: 0;
   font-size: 1.05rem;
 }
+input.num:focus-visible {
+  outline-offset: -2px;
+}
 input:focus {
   border-color: var(--teal);
 }
 form > .row {
   flex-wrap: wrap;
-  min-height: 52px;
+  min-height: 44px;
 }
 form label.inline {
-  margin: 4px 0;
+  margin: 0;
 }
 details[open] > summary::after {
   transform: rotate(135deg);
@@ -286,8 +289,8 @@ details[open] > summary::after {
 }
 .primary {
   width: 100%;
-  min-height: 46px;
-  font-size: 0.94rem;
+  min-height: 44px;
+  font-size: 0.9rem;
   margin: 16px 0;
 }
 .settle-action {
@@ -392,6 +395,11 @@ aside[role="status"] {
 .status .avatar {
   background: #d9f5ed;
   color: #075e52;
+}
+.transfer .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 1.25rem;
 }
 details:nth-of-type(even) .avatar {
   background: #f0eafb;
@@ -760,7 +768,7 @@ details:nth-of-type(even) .avatar {
 .expense-form label.row,
 .collection label.row {
   margin: 0;
-  min-height: 48px;
+  min-height: 44px;
   font-weight: 550;
 }
 .expense-form input.num,
@@ -787,12 +795,32 @@ details:nth-of-type(even) .avatar {
   font-size: 1.5rem;
   margin-block: 4px;
 }
+.expense-form .split-method {
+  margin: 12px 0 4px;
+}
+.expense-form .split-method h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.split-method select {
+  width: auto;
+  margin: 0;
+  color: var(--teal);
+  font-weight: 650;
+  border: none;
+  background: var(--mint);
+}
+
 .expense-form .inline {
   flex: 1;
   min-width: 0;
 }
 .expense-form p {
   font-size: 0.84rem;
+}
+.expense-form p:empty {
+  display: none;
 }
 .expense-form .primary,
 .collection .primary {
@@ -820,43 +848,83 @@ details:nth-of-type(even) .avatar {
   border-radius: 8px;
 }
 
-.payment label {
+.transfer {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
   align-items: center;
-  margin: 6px 0;
-  font-size: 0.83rem;
   color: var(--muted);
 }
-.payment select,
-.payment input {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  padding-inline: 6px;
+.transfer label {
+  position: relative;
+  margin: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  cursor: pointer;
 }
-.payment input {
-  border-color: var(--teal);
-  font-size: 1.35rem;
+.transfer label:last-child .avatar {
+  background: #f0eafb;
+  color: #615194;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 0.92rem;
+  color: var(--ink);
+  text-align: center;
+}
+.transfer select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.transfer label:focus-within {
+  outline: 2px solid var(--blue);
+  border-radius: 8px;
+}
+.amount-field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px auto 4px;
+  width: min(95%, 250px);
+  font-size: 1.2rem;
+}
+.amount-field input {
+  margin: 0;
+  flex: 1;
+  border: 0;
+  border-bottom: 2px solid var(--teal);
+  border-radius: 0;
+  font-size: 1.6rem;
   font-weight: 700;
+  padding: 4px 0;
+  scroll-margin-top: 72px;
 }
 .payment small {
-  text-align: right;
-  margin: 10px 0;
+  text-align: center;
+  margin: 8px 0;
 }
 .payment .primary {
   width: auto;
-  margin: 16px 0 0 auto;
+  margin: 12px auto 0;
 }
 .payment .inline {
-  justify-content: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
 }
-.payment :is(input, select) {
-  scroll-margin-top: 80px;
+.payment {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
 }
-
 .member-balance summary,
 .route {
   font-size: 0.9rem;
@@ -869,9 +937,7 @@ details:nth-of-type(even) .avatar {
   text-align: right;
 }
 .trip-view .payment {
-  margin-top: 0;
   padding-top: 0;
-  border: 0;
 }
 /* Selected navigation and action states */
 nav button[aria-current] svg {
