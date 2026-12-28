@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 test("mobile trip survives airplane mode and settles", async ({
   page,
   context,
@@ -6,10 +6,16 @@ test("mobile trip survives airplane mode and settles", async ({
   page.on("pageerror", (e) => console.error(e.message));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockGoogle(page, "You");
   await page.goto("http://localhost:4191");
   const click = async (name: string) =>
     page.getByRole("button", { name, exact: true }).click({ timeout: 4000 });
-  await click("Start on this device");
+  await click("Continue with Google");
+  await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
   await click("New trip");
   await page.getByLabel("Trip name").fill("Ella");
   await click("Create trip");
@@ -27,7 +33,7 @@ test("mobile trip survives airplane mode and settles", async ({
   });
   await context.setOffline(true);
   await page.reload();
-  await page.getByText("Ella", { exact: false }).first().click();
+  await page.getByRole("button", { name: /Ella/ }).click();
   await click("Settle");
   page.on("dialog", (d) => d.accept(d.defaultValue()));
   await click("Mark paid");
@@ -117,6 +123,28 @@ test("Google account name survives reload and clears on sign-out", async ({
 }) => {
   const name = "Alexandra Wijesinghe";
   await page.setViewportSize({ width: 320, height: 660 });
+  await mockGoogle(page, name);
+  await page.goto("http://localhost:4191");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  const account = page.getByText(name, { exact: true });
+  await expect(account).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.reload();
+  await expect(account).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(account).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  await expect(page.getByText("Start on this device")).toHaveCount(0);
+  await page.reload();
+  await expect(account).toHaveCount(0);
+});
+
+async function mockGoogle(page: Page, name: string) {
   await page.route("**/api/sync", (route) =>
     route.fulfill({
       json:
@@ -139,19 +167,81 @@ test("Google account name survives reload and clears on sign-out", async ({
     }}}`,
     }),
   );
+}
+
+test("previous device mode cannot open the ledger without Google", async ({
+  page,
+}) => {
+  await mockGoogle(page, "Test User");
+  await page.addInitScript(() => localStorage.setItem("account", "device"));
   await page.goto("http://localhost:4191");
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  await expect(page.getByText("New trip")).toHaveCount(0);
+  await expect(page.getByText("Start on this device")).toHaveCount(0);
+});
+
+test("old device trips are imported only after Google sign-in and confirmation", async ({
+  page,
+  context,
+}) => {
+  await mockGoogle(page, "Me");
+  await page.goto("http://localhost:4191");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("splitra", 10);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore("profiles", { keyPath: "subject" });
+        req.result
+          .createObjectStore("queue", {
+            keyPath: "sequence",
+            autoIncrement: true,
+          })
+          .createIndex("subject", "subject");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const trip = crypto.randomUUID();
+    const tx = db.transaction("profiles", "readwrite");
+    tx.objectStore("profiles").put({
+      subject: "device",
+      trips: [
+        {
+          trip,
+          me: trip,
+          revision: 1,
+          entries: [
+            {
+              id: crypto.randomUUID(),
+              actor: trip,
+              c: {
+                type: "create",
+                label: "Previous trip",
+                name: "You",
+                date: "2026-12-27",
+              },
+            },
+          ],
+        },
+      ],
+    });
+    await new Promise<void>((r) => {
+      tx.oncomplete = () => r();
+    });
+    db.close();
+  });
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  const account = page.getByText(name, { exact: true });
-  await expect(account).toBeVisible();
-  await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    320,
-  );
+  const button = page.getByRole("button", { name: /Previous trip/ });
+  await expect(page.getByText("Import my trips")).toBeVisible();
+  await expect(button).toHaveCount(0);
+  await context.setOffline(true);
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Import my trips").click();
+  await expect(button).toBeVisible();
   await page.reload();
-  await expect(account).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(account).toHaveCount(0);
-  await page.getByRole("button", { name: "Start on this device" }).click();
-  await expect(page.getByText("On this device")).toBeVisible();
-  await expect(account).toHaveCount(0);
+  await expect(button).toBeVisible();
+  await expect(page.getByText("Import my trips")).toHaveCount(0);
 });

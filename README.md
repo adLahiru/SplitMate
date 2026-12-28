@@ -29,7 +29,7 @@ If you opened a link inside a messaging app, open it in Chrome first. You can al
 
 - **Create a shared trip.** Sign in with Google in the installed app. Tap **New trip**, enter a name and travel date, then tap **Create trip**. Open **People** to invite friends or add guests.
 - **Join a friend’s trip.** Open the invitation link while online, sign in with Google and tap **Accept invitation**. If the link opened in a browser, open the installed app, sign in with the same account and tap **Sync** (the circular arrows).
-- **Use one phone only.** Choose **Start on this device**. These trips stay in that browser or installed app. Signing in later does not upload them.
+- **Move older device-only trips.** Sign in with Google on the same device and in the same app or browser that holds the trips. Choose **Import my trips** only if they belong to you. Confirm the account before uploading.
 
 ### Before going offline
 
@@ -46,9 +46,9 @@ Use Node 22, npm and Chrome. Install dependencies with `npm ci`. Set these value
 | `DATABASE_URL`     | Server-only PostgreSQL 15+ connection URL with TLS                                                                             |
 | `GOOGLE_CLIENT_ID` | Google web application client ID. Register `http://localhost:5173` and the production origin as authorized JavaScript origins. |
 
-Run `npm run migrate` once per database, then `npm run dev`. Open [SplitMate locally](http://localhost:5173). The Google button requests an ID token. The server verifies its audience, signature and verified email. The app does not read `GOOGLE_CLIENT_SECRET`. Keep deployment tokens in GitHub Actions secrets only. Sign in again after reload or token expiration to sync.
+Run `npm run migrate` once per database, then `npm run dev`. Open [SplitMate locally](http://localhost:5173). The Google button requests an ID token. The server verifies its audience, signature and verified email. The app does not read `GOOGLE_CLIENT_SECRET`. Keep deployment tokens in GitHub Actions secrets only. Google sign-in starts a 30-day session. The server stores a digest and checks the HTTP-only session cookie together with a browser-specific key. Sign in again when the session expires.
 
-Device-only mode works without credentials. Its trips stay separate from shared trips. Clearing browser storage removes local trips and unsynced edits. Export JSON before clearing storage. Treat exports as private.
+The first sign-in needs a connection. Trips and pending edits are saved by Google account in IndexedDB. Sign out on shared devices. Offline sign-out removes the local key immediately. Cached data stays on disk for the next sign-in to that account.
 
 ## Database
 

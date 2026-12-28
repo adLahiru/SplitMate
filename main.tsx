@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Smartphone,
   MapPin,
   Plus,
   Wallet,
@@ -19,7 +18,17 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import { Bill, money, message, type State, type Submit } from "./Bill";
 import { ledger, cents, suggestions, sum, type Cmd } from "./ledger";
-import { login, logout, api, local, save, sync, read, review } from "./storage";
+import {
+  login,
+  logout,
+  api,
+  currentAccount,
+  importLegacy,
+  save,
+  sync,
+  read,
+  review,
+} from "./storage";
 const uid = () => crypto.randomUUID();
 const today = () =>
   new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -29,7 +38,7 @@ const invite = () => new URLSearchParams(location.search).get("invite");
 const tabs = ["Overview", "Fund", "Settle", "People"];
 const icons = [ReceiptText, Wallet, ArrowLeftRight, Users];
 function App() {
-  const [subject, account] = useState(localStorage.getItem("account") || "");
+  const [subject, account] = useState(currentAccount);
   const [data, update] = useState<Awaited<ReturnType<typeof read>>>();
   const [current, open] = useState(""),
     [page, go] = useState("Overview"),
@@ -38,10 +47,18 @@ function App() {
     [link, share] = useState(""),
     [archive, toggle] = useState(false);
   const [googleUnavailable, setGoogleUnavailable] = useState(false);
+  useEffect(() => {
+    function changed(e: StorageEvent) {
+      if (e.key === "account" || e.key === "deviceKey" || e.key === null)
+        location.reload();
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
   const googleButton = useRef<HTMLDivElement>(null);
   const trip = data?.trips.find((t) => t.trip === current);
   const s = trip && ledger(trip.entries);
-  const device = subject === local;
+
   const run = useCallback(async function run(fn: () => Promise<void>) {
     report("");
     wait(true);
@@ -55,24 +72,24 @@ function App() {
   }, []);
   const refresh = useCallback(async function refresh(id: string) {
     try {
-      await sync(id);
+      if (navigator.onLine) await sync(id);
     } finally {
-      update(await read(id));
+      if (currentAccount() === id) update(await read(id));
     }
   }, []);
   const start = useCallback(
-    async function start(token?: string) {
+    async function start(token: string) {
       const id = await login(token);
       account(id);
-      update(await read(id));
+      if (currentAccount() === id) update(await read(id));
       open("");
       go("Overview");
-      if (token) await refresh(id);
+      if (subject === id) await refresh(id);
     },
-    [refresh],
+    [refresh, subject],
   );
   useEffect(() => {
-    if (!subject || device) return;
+    if (!subject) return;
     function resume() {
       if (document.visibilityState === "visible")
         void run(() => refresh(subject));
@@ -83,14 +100,19 @@ function App() {
       window.removeEventListener("online", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [subject, device, run, refresh]);
+  }, [subject, run, refresh]);
   useEffect(() => {
     if (subject)
       void run(async () => {
-        update(await read(subject));
-        if (!device && navigator.onLine) await refresh(subject);
+        const cached = await read(subject).catch(() => null);
+        if (!cached) {
+          account("");
+          return;
+        }
+        update(cached);
+        if (navigator.onLine) await refresh(subject);
       });
-    if (device) return;
+
     let alive = true;
     setGoogleUnavailable(false);
     function unavailable() {
@@ -148,7 +170,7 @@ function App() {
       alive = false;
       observer?.disconnect();
     };
-  }, [subject, device, run, refresh, start]);
+  }, [subject, run, refresh, start]);
   function navigate(p: string) {
     go(p);
     report("");
@@ -165,7 +187,7 @@ function App() {
       await save(subject, id, c, trip?.revision || 0);
       update(await read(subject));
       if (!trip || !tabs.includes(page)) choose(id);
-      if (!device) await refresh(subject);
+      if (navigator.onLine) await refresh(subject);
     });
   function inviteMember(guest?: string) {
     void run(async () => {
@@ -261,15 +283,10 @@ function App() {
             ) : (
               <div className="google-login" ref={googleButton} />
             )}
-            <div className="divider">or</div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => run(() => start())}
-            >
-              <Smartphone size={18} aria-hidden="true" /> Start on this device
-            </button>
-            <small>Device-only trips stay in this browser.</small>
+            <small>
+              Sign in with Google once to save trips on this device and use them
+              offline.
+            </small>
           </div>
         </>
       )}
@@ -277,28 +294,22 @@ function App() {
         <fieldset disabled={busy}>
           <div className="row status">
             <div className="account-status">
-              {!device && (
-                <strong>
-                  <span className="sr-only">Signed in as </span>
-                  <bdi>{data.name}</bdi>
-                </strong>
-              )}
-              {device
-                ? "On this device"
-                : data.pending.length
-                  ? data.pending.length + " pending · provisional"
-                  : "Last sync " + new Date(data.last || 0).toLocaleString()}
+              <strong>
+                <span className="sr-only">Signed in as </span>
+                <bdi>{data.name}</bdi>
+              </strong>
+              {data.pending.length
+                ? data.pending.length + " pending · provisional"
+                : "Last sync " + new Date(data.last || 0).toLocaleString()}
             </div>
             <div className="inline">
-              {!device && (
-                <button
-                  type="button"
-                  aria-label="Sync"
-                  onClick={() => run(() => refresh(subject))}
-                >
-                  <RefreshCw size={17} />
-                </button>
-              )}
+              <button
+                type="button"
+                aria-label="Sync"
+                onClick={() => run(() => refresh(subject))}
+              >
+                <RefreshCw size={17} />
+              </button>
               <button
                 type="button"
                 aria-label="Export JSON"
@@ -320,7 +331,34 @@ function App() {
               </button>
             </div>
           </div>
-          {!device && invite() && (
+          {home && data.legacyCount > 0 && (
+            <section>
+              <strong>Previous device-only trips ({data.legacyCount})</strong>
+              <p>
+                Only import these trips if they belong to you. They will sync
+                with your Google account.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Move all previous device-only trips to " +
+                        data.name +
+                        "?",
+                    )
+                  )
+                    void run(async () => {
+                      await importLegacy(subject);
+                      await refresh(subject);
+                    });
+                }}
+              >
+                Import my trips
+              </button>
+            </section>
+          )}
+          {invite() && (
             <button
               type="button"
               className="primary"
@@ -612,12 +650,12 @@ function App() {
                       type="button"
                       onClick={() => {
                         if (
-                          (device ||
-                            (navigator.onLine && !data.pending.length)) &&
+                          navigator.onLine &&
+                          !data.pending.length &&
                           confirm("Change trip status?")
                         )
                           void submit({ type: s.closed ? "reopen" : "close" });
-                        else if (!device && !navigator.onLine)
+                        else if (!navigator.onLine || data.pending.length)
                           report("Sync before closing");
                       }}
                     >
@@ -652,7 +690,7 @@ function App() {
                               Deactivate
                             </button>
                           )}
-                          {admin && p.guest && !device && (
+                          {admin && p.guest && (
                             <button
                               type="button"
                               onClick={() => inviteMember(i)}
@@ -716,33 +754,30 @@ function App() {
                           Add guest
                         </button>
                       </form>
-                      {!device && (
-                        <>
-                          <button type="button" onClick={() => inviteMember()}>
-                            Invite a friend
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              run(async () => {
-                                await api({ action: "revoke", trip: current });
-                                share("");
-                              })
-                            }
-                          >
-                            Revoke my links
-                          </button>
-                          {link && (
-                            <label>
-                              Single-use link · 48 hours
-                              <input
-                                readOnly
-                                value={link}
-                                onFocus={(e) => e.target.select()}
-                              />
-                            </label>
-                          )}
-                        </>
+
+                      <button type="button" onClick={() => inviteMember()}>
+                        Invite a friend
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          run(async () => {
+                            await api({ action: "revoke", trip: current });
+                            share("");
+                          })
+                        }
+                      >
+                        Revoke my links
+                      </button>
+                      {link && (
+                        <label>
+                          Single-use link · 48 hours
+                          <input
+                            readOnly
+                            value={link}
+                            onFocus={(e) => e.target.select()}
+                          />
+                        </label>
                       )}
                     </>
                   )}

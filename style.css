@@ -174,32 +174,6 @@ button:disabled {
 .google-login:not([hidden]) {
   min-height: 40px;
 }
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 0.84rem;
-  margin: 16px 0;
-  color: var(--muted);
-}
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-.google-login:empty + .divider {
-  visibility: hidden;
-}
-.login-options button {
-  width: 100%;
-  border-radius: 999px;
-  background: white;
-  border: 1px solid var(--line);
-  color: inherit;
-  font-size: 0.91rem;
-}
 .login-options small {
   margin-top: 12px;
   font-weight: 500;

@@ -19,14 +19,25 @@ db.version(1).stores({ profiles: "subject", queue: "++sequence,subject" });
 const profiles: Table<Profile, string> = db.table("profiles");
 const queue: Table<Pending & { sequence?: number; subject: string }, number> =
   db.table("queue");
-export const local = "device";
-let bearer = "";
-export async function api(body: unknown) {
+const legacy = "device";
+export function currentAccount() {
+  const subject = localStorage.getItem("account");
+  return subject && subject !== legacy && localStorage.getItem("deviceKey")
+    ? subject
+    : "";
+}
+export async function api(
+  body: unknown,
+  token?: string,
+  device = localStorage.getItem("deviceKey"),
+) {
+  check(device, "Sign in with Google to sync");
   const r = await fetch("/api/sync", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + bearer,
+      "X-SplitMate-Device": device,
+      ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
@@ -50,6 +61,10 @@ function apply(trips: Trip[], p: Pending) {
   ledger(t.entries);
 }
 export async function read(subject: string) {
+  check(
+    subject && subject === currentAccount(),
+    "Sign in with Google to continue",
+  );
   const profile = await profiles.get(subject);
   check(profile, "Sign in to continue");
   const pending = await queue.where({ subject }).toArray();
@@ -63,25 +78,53 @@ export async function read(subject: string) {
       break;
     }
   }
-  return { ...(conflict ? profile : view), pending, conflict };
+  return {
+    ...(conflict ? profile : view),
+    pending,
+    conflict,
+    legacyCount: (await profiles.get(legacy))?.trips.length || 0,
+  };
 }
-export async function login(token?: string) {
-  bearer = token || "";
-  const profile: Profile = token
-    ? await api({ action: "list" })
-    : (await profiles.get(local)) || {
-        subject: local,
-        name: "You",
-        admitted: true,
-        trips: [],
-      };
+export async function login(token: string) {
+  check(token, "Google sign-in required");
+  const key = crypto.randomUUID();
+  const profile: Profile = await api({ action: "list" }, token, key);
+  check(
+    profile.subject && profile.subject !== legacy,
+    "Invalid Google account",
+  );
   await reconcile(profile);
+  localStorage.setItem("deviceKey", key);
   localStorage.setItem("account", profile.subject);
   return profile.subject;
 }
 export function logout() {
-  bearer = "";
+  if (navigator.onLine) void api({ action: "logout" }).catch(() => {});
+  localStorage.removeItem("deviceKey");
   localStorage.removeItem("account");
+}
+export async function importLegacy(subject: string) {
+  await db.transaction("rw", profiles, queue, async () => {
+    const state = await read(subject);
+    const previous = await profiles.get(legacy);
+    check(
+      previous && !state.pending.length,
+      "Sync pending edits before importing",
+    );
+    for (const trip of previous.trips) {
+      check(
+        !state.trips.some((t) => t.trip === trip.trip),
+        "Trip already exists",
+      );
+      for (const [base, e] of trip.entries.entries()) {
+        const c = e.c.type === "create" ? { ...e.c, name: state.name } : e.c;
+        const pending = { ...e, c, subject, trip: trip.trip, base };
+        apply(state.trips, pending);
+        await queue.add(pending);
+      }
+    }
+    await profiles.delete(legacy);
+  });
 }
 async function reconcile(profile: Profile) {
   await db.transaction("rw", profiles, queue, async () => {
@@ -115,20 +158,16 @@ export async function save(
       subject,
     };
     apply(state.trips, p);
-    if (subject === local) {
-      const profile = await profiles.get(subject);
-      if (profile) await profiles.put({ ...profile, trips: state.trips });
-    } else await queue.add(p);
+    await queue.add(p);
   });
 }
 export async function sync(subject: string) {
-  if (subject === local) return;
-  check(bearer, "Sign in again to sync");
+  check(subject && subject === currentAccount(), "Sign in again to sync");
   await navigator.locks.request("sync-" + subject, async () => {
     const pending = await queue.where({ subject }).toArray();
     try {
       for (const p of pending) {
-        check(localStorage.getItem("account") === subject);
+        check(currentAccount() === subject);
         await api({ ...p, action: "save" });
       }
     } finally {
