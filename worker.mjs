@@ -8,6 +8,8 @@ const files = [
   "/icon-512.png",
   "/icon-maskable.png",
   "/hills.svg",
+  "/journey.svg",
+  "/facets.svg",
   "/app.webmanifest",
   ...readdirSync("dist/assets").map((x) => "/assets/" + x),
 ];

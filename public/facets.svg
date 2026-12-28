@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="102" viewBox="0 0 176 102"><title>Geometric tile pattern</title>
+<path fill="#fff" opacity=".09" d="M0 0h88L44 51zM88 0h88v51zM44 51h88l-44 51zM0 102h44V51z"/>
+<path fill="#043b38" opacity=".09" d="M0 0v51h44zM88 0 44 51h44zM132 51l44 51h-44zM44 51l44 51H44z"/>
+<path fill="#fff" opacity=".04" d="M88 0v51h44zM0 51v51l44-51zM132 51h44v51z"/>
+</svg>

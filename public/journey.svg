@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 228" fill="none">
+<title>Paper plane over the hills</title>
+<circle cx="176" cy="115" r="103" fill="#ebfaf6"/>
+<circle cx="250" cy="84" r="32" fill="#ffb485"/>
+<path d="M16 128q10-18 27-11 17-31 39-1 16-4 26 12zm224-77q10-12 21-8 13-23 31-3 15-2 23 11" fill="#d5f2eb"/>
+<path d="M36 180c-57-51 91-26 81-71-8-36-63-12-36 8s65-19 84-41" stroke="#247e73" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/>
+<path fill="#138777" d="m103 47 157-30-85 92-11-33z"/>
+<path fill="#59d8b5" d="m103 47 157-30-107 47z"/>
+<path fill="#145751" d="m153 64 107-47-93 57 8 35z"/>
+<path fill="#1bb899" d="m167 74 93-57-40 87z"/>
+<path fill="#1f776d" d="m167 74 8 35 14-22z"/>
+<path fill="#73d7b8" d="m103 47 42-8 8 25z"/>
+<path fill="#25c8a7" d="m220 104-10-56 31 10z"/>
+<path fill="#b0e9d7" d="m18 202 94-61 44 21 46-32 75 46 35-12 32 38z"/>
+<path fill="#65c8b1" d="m47 202 82-81 62 81z"/>
+<path fill="#30aa93" d="m75 202 54-81 9 81z"/>
+<path fill="#158477" d="m129 121 73 81h-64z"/>
+<path fill="#62ceae" d="m140 202 113-88 81 88z"/>
+<path fill="#219e89" d="m253 114-42 88h75z"/>
+<path fill="#3eba9c" d="m253 114 81 88h-48z"/>
+<path fill="#106858" d="m20 202 60-36 115 36z"/>
+<path fill="#0d554b" d="m146 202 73-36 88 36z"/>
+<path fill="#187969" d="m219 166 88 36h-63z"/>
+<path d="M29 210h292m-226 9h176" stroke="#c2e8de" stroke-width="3" stroke-linecap="round"/>
+</svg>

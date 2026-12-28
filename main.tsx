@@ -1,8 +1,11 @@
+import { Balance, Category } from "./Balance";
 import { Updates } from "./updates";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  MapPin,
+  CalendarDays,
+  UserRoundPlus,
+  HandCoins,
   Plus,
   Wallet,
   Users,
@@ -36,6 +39,21 @@ const today = () =>
     .toISOString()
     .slice(0, 10);
 const invite = () => new URLSearchParams(location.search).get("invite");
+function tripInfo(date: string, people: State["people"]) {
+  const members = Object.values(people).filter(
+    (person) => person.active,
+  ).length;
+  return (
+    new Date(date + "T12:00:00").toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }) +
+    " · " +
+    members +
+    (members === 1 ? " person" : " people")
+  );
+}
 const tabs = ["Overview", "Fund", "Settle", "People"];
 const icons = [ReceiptText, Wallet, ArrowLeftRight, Users];
 function App() {
@@ -156,9 +174,9 @@ function App() {
             gis.renderButton(host, {
               locale: "en",
               text: "continue_with",
-              theme: "filled_blue",
+              theme: "outline",
               size: "large",
-              shape: "pill",
+              shape: "rectangular",
               width,
             });
           });
@@ -215,10 +233,20 @@ function App() {
     data?.trips
       .map((t) => ({ ...t, ...ledger(t.entries) }))
       .filter((t) => t.closed === archive) || [];
+  const owed = cards.reduce((v, t) => v + Math.max(0, t.net[t.me]), 0);
+  const due = cards.reduce((v, t) => v + Math.max(0, -t.net[t.me]), 0);
   const home = !s && page !== "New";
   const [section, target] = page.split(":");
   return (
-    <main className={subject ? undefined : "welcome"}>
+    <main
+      className={
+        !subject
+          ? "welcome"
+          : s && tabs.includes(page)
+            ? "trip-view"
+            : "workspace"
+      }
+    >
       <header>
         <div className="inline">
           {!home && (
@@ -230,7 +258,7 @@ function App() {
               <ArrowLeft />
             </button>
           )}
-          <img width="34" height="34" src="/icon.svg" alt="" />
+          {home && <img width="34" height="34" src="/icon.svg" alt="" />}
           SplitMate
         </div>
         {data && (
@@ -263,18 +291,19 @@ function App() {
       )}
       {!subject && (
         <>
-          <img
-            className="scene"
-            src="/hills.svg"
-            alt="Train crossing a mountain bridge"
-          />
           <h1>
             Share the trip.
             <br />
             <span>Split the costs.</span>
           </h1>
+          <img
+            className="journey"
+            src="/journey.svg"
+            alt="Paper plane over the hills"
+          />
           <p>
-            Track expenses together and see who owes what in Sri Lankan rupees.
+            Keep track of shared expenses and see who owes what in Sri Lankan
+            rupees.
           </p>
           <div className="login-options">
             {googleUnavailable ? (
@@ -285,54 +314,56 @@ function App() {
             ) : (
               <div className="google-login" ref={googleButton} />
             )}
-            <small>
-              Sign in with Google once to save trips on this device and use them
-              offline.
-            </small>
+            <small>Sign in to sync your trips and use them offline.</small>
           </div>
         </>
       )}
       {data && (
         <fieldset disabled={busy}>
-          <div className="row status">
-            <div className="account-status">
-              <strong>
-                <span className="sr-only">Signed in as </span>
-                <bdi>{data.name}</bdi>
-              </strong>
-              {data.pending.length
-                ? data.pending.length + " pending · provisional"
-                : "Last sync " + new Date(data.last || 0).toLocaleString()}
+          {(home || data.pending.length > 0) && (
+            <div className="row status">
+              <span className="avatar" aria-hidden="true">
+                {data.name.trim().slice(0, 1).toUpperCase()}
+              </span>
+              <div className="account-status">
+                <strong>
+                  <span className="sr-only">Signed in as </span>
+                  <bdi>{data.name}</bdi>
+                </strong>
+                {data.pending.length
+                  ? data.pending.length + " pending · provisional"
+                  : "Last sync " + new Date(data.last || 0).toLocaleString()}
+              </div>
+              <div className="inline">
+                <button
+                  type="button"
+                  aria-label="Sync"
+                  onClick={() => run(() => refresh(subject))}
+                >
+                  <RefreshCw size={17} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Export JSON"
+                  onClick={() =>
+                    run(async () => {
+                      const a = document.createElement("a");
+                      a.href = URL.createObjectURL(
+                        new Blob([JSON.stringify(data)], {
+                          type: "application/json",
+                        }),
+                      );
+                      a.download = "splitmate.json";
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                    })
+                  }
+                >
+                  <Download size={17} />
+                </button>
+              </div>
             </div>
-            <div className="inline">
-              <button
-                type="button"
-                aria-label="Sync"
-                onClick={() => run(() => refresh(subject))}
-              >
-                <RefreshCw size={17} />
-              </button>
-              <button
-                type="button"
-                aria-label="Export JSON"
-                onClick={() =>
-                  run(async () => {
-                    const a = document.createElement("a");
-                    a.href = URL.createObjectURL(
-                      new Blob([JSON.stringify(data)], {
-                        type: "application/json",
-                      }),
-                    );
-                    a.download = "splitmate.json";
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                  })
-                }
-              >
-                <Download size={17} />
-              </button>
-            </div>
-          </div>
+          )}
           {home && data.legacyCount > 0 && (
             <section>
               <strong>Previous device-only trips ({data.legacyCount})</strong>
@@ -379,7 +410,20 @@ function App() {
             <details open={data.conflict}>
               <summary>Review pending edits</summary>
               {data.pending.map((p) => (
-                <p key={p.id}>{JSON.stringify(p.c)}</p>
+                <div key={p.id} className="pending-line">
+                  {p.c.type} ·{" "}
+                  {"label" in p.c
+                    ? p.c.label
+                    : "amount" in p.c
+                      ? money(p.c.amount)
+                      : "name" in p.c
+                        ? p.c.name
+                        : "Trip change"}
+                  <details>
+                    <summary>View details</summary>
+                    <code>{JSON.stringify(p.c)}</code>
+                  </details>
+                </div>
               ))}
               <button
                 type="button"
@@ -428,6 +472,18 @@ function App() {
                   </button>
                 )}
               </div>
+              {!!cards.length && (
+                <div className="totals">
+                  <div>
+                    <small>You owe</small>
+                    <strong className="debt">{money(due)}</strong>
+                  </div>
+                  <div>
+                    <small>You are owed</small>
+                    <strong className="credit">{money(owed)}</strong>
+                  </div>
+                </div>
+              )}
               <div className="switch">
                 {["Active", "Archived"].map((v, i) => (
                   <button
@@ -466,14 +522,15 @@ function App() {
                   className="card"
                   onClick={() => choose(t.trip)}
                 >
-                  <Mountain />
-                  <span>
-                    {t.title}
-                    <small>
-                      {t.date} · {Object.keys(t.people).length} people
-                    </small>
+                  <span className="trip-art">
+                    <Mountain size={24} />
                   </span>
-                  <ChevronRight />
+                  <span className="item-title">
+                    {t.title}
+                    <small>{tripInfo(t.date, t.people)}</small>
+                  </span>
+                  <Balance net={t.net[t.me]} />
+                  <ChevronRight size={16} />
                 </button>
               ))}
             </>
@@ -525,57 +582,91 @@ function App() {
             />
           ) : (
             <>
-              <h1>{s.title}</h1>
+              <div className="trip-title">
+                <span className="trip-art">
+                  <Mountain size={27} />
+                </span>
+                <h1>{s.title}</h1>
+              </div>
               <p className="inline">
-                <MapPin size={16} />
-                {s.date} · {name(me)} {s.closed ? " · Closed" : ""}
+                <CalendarDays size={16} />
+                {tripInfo(s.date, s.people)} {s.closed ? " · Closed" : ""}
               </p>
               {page === "Overview" && (
                 <>
                   <div className="hero">
-                    <small>Total spent</small>
-                    <strong>{money(s.spent)}</strong>
-                    <div className="row">
+                    {s.net[me] === 0 ? (
+                      "You’re all settled up"
+                    ) : (
+                      <>
+                        {s.net[me] < 0 ? "You owe " : "You are owed "}
+                        <strong className={s.net[me] < 0 ? "debt" : "credit"}>
+                          {money(Math.abs(s.net[me]))}
+                        </strong>
+                      </>
+                    )}
+                    <div className="totals">
                       <div>
-                        <small>Common fund</small>
-                        {money(s.fund)}
+                        <small>Total spent</small>
+                        <b>{money(s.spent)}</b>
                       </div>
                       <div>
-                        <small>
-                          {s.net[me] < 0 ? "You owe" : "You receive"}
-                        </small>
-                        {money(Math.abs(s.net[me]))}
+                        <small>Common fund</small>
+                        <b>{money(s.fund)}</b>
                       </div>
                     </div>
                   </div>
                   {!s.closed && (
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => navigate("Bill")}
-                    >
-                      <Plus /> Add expense
-                    </button>
+                    <>
+                      <div className="quick-actions">
+                        <button
+                          type="button"
+                          className="settle-action"
+                          onClick={() => navigate("Settle")}
+                        >
+                          <HandCoins size={18} />
+                          Settle up
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate("People")}
+                        >
+                          <UserRoundPlus size={18} />
+                          Add people
+                        </button>
+                      </div>
+                    </>
                   )}
                   <h2>Expenses</h2>
                   {!Object.keys(s.bills).length && (
-                    <section>
-                      No expenses yet.{" "}
-                      <button type="button" onClick={() => navigate("People")}>
-                        Add people
-                      </button>
-                    </section>
+                    <div className="empty-bills">
+                      <ReceiptText size={32} />
+                      <p>No expenses yet</p>
+                    </div>
                   )}
                   {Object.entries(s.bills)
                     .reverse()
                     .map(([id, b]) => (
-                      <details key={id}>
+                      <details key={id} className="expense">
                         <summary>
-                          {b.label}{" "}
-                          <b>
-                            {b.refund ? "−" : ""}
-                            {money(sum(b.paid))}
-                          </b>
+                          <Category label={b.label} refund={b.refund} />
+                          <span className="item-title">
+                            {b.label}
+                            <small>
+                              {Object.keys(b.paid)
+                                .map((i) => (i === me ? "You" : name(i)))
+                                .join(", ")}{" "}
+                              {b.refund ? "received" : "paid"}{" "}
+                              {money(sum(b.paid))}
+                            </small>
+                          </span>
+                          <Balance
+                            expense
+                            net={
+                              ((b.paid[me] || 0) - (b.shares[me] || 0)) *
+                              (b.refund ? -1 : 1)
+                            }
+                          />
                         </summary>
                         <p>
                           Recorded by {name(b.actor)} · {b.mode}
@@ -672,6 +763,9 @@ function App() {
                   {Object.entries(s.people).map(([i, p]) => (
                     <details key={i}>
                       <summary>
+                        <span className="avatar" aria-hidden="true">
+                          {p.name.slice(0, 1).toUpperCase()}
+                        </span>{" "}
                         {p.name}{" "}
                         <small>
                           {i === s.owner ? "Owner " : p.guest ? "Guest " : ""}
@@ -788,22 +882,34 @@ function App() {
               {(page === "Fund" || page === "Settle") && (
                 <Cash {...{ s, me, submit, page, name, report }} />
               )}
-              <nav>
-                {tabs.map((t, k) => {
-                  const Icon = icons[k];
-                  return (
-                    <button
-                      type="button"
-                      aria-current={page === t ? "page" : undefined}
-                      key={t}
-                      onClick={() => navigate(t)}
-                    >
-                      <Icon size={21} />
-                      {t}
-                    </button>
-                  );
-                })}
-              </nav>
+              <div className="dock">
+                {page === "Overview" && !s.closed && (
+                  <button
+                    type="button"
+                    className="primary add-expense"
+                    onClick={() => navigate("Bill")}
+                  >
+                    <Plus size={21} />
+                    Add expense
+                  </button>
+                )}
+                <nav aria-label="Trip">
+                  {tabs.map((t, k) => {
+                    const Icon = icons[k];
+                    return (
+                      <button
+                        type="button"
+                        aria-current={page === t ? "page" : undefined}
+                        key={t}
+                        onClick={() => navigate(t)}
+                      >
+                        <Icon size={21} />
+                        {t}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
             </>
           )}
         </fieldset>
@@ -966,8 +1072,15 @@ function Cash({
       {ids.map((i) => (
         <details key={i}>
           <summary>
+            <span className="avatar" aria-hidden="true">
+              {name(i).slice(0, 1).toUpperCase()}
+            </span>{" "}
             {name(i)}{" "}
-            <b>
+            <b
+              className={
+                s.net[i] < 0 ? "debt" : s.net[i] > 0 ? "credit" : "even"
+              }
+            >
               {s.net[i] < 0 ? "Owes " : s.net[i] ? "Gets " : ""}
               {money(Math.abs(s.net[i]))}
             </b>
