@@ -316,7 +316,7 @@ function App() {
               <ArrowLeft />
             </button>
           )}
-          {home && <img width="34" height="34" src="/icon.svg" alt="" />}
+          {home && <img width="34" height="34" src="/icon.svg?v=2" alt="" />}
           SplitMate
         </div>
         {data && (

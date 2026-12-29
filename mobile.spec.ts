@@ -99,9 +99,27 @@ test("Home Screen metadata and install icons identify SplitMate", async ({
       const icon = new Image();
       icon.src = url;
       await icon.decode();
-      return [icon.naturalWidth, icon.naturalHeight].join("x");
+      const canvas = document.createElement("canvas");
+      canvas.width = icon.naturalWidth;
+      canvas.height = icon.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw Error("No canvas");
+      ctx.drawImage(icon, 0, 0);
+      const colorAt = (x: number, y: number) =>
+        Array.from(
+          ctx.getImageData(x * canvas.width, y * canvas.height, 1, 1).data,
+        );
+      return {
+        size: [icon.naturalWidth, icon.naturalHeight].join("x"),
+        background: colorAt(0.1, 0.5),
+        dot: colorAt(0.725, 0.275),
+      };
     }, src);
-    expect(actual).toBe(sizes);
+    expect(actual).toEqual({
+      size: sizes,
+      background: [11, 165, 116, 255],
+      dot: [30, 64, 175, 255],
+    });
   }
 });
 
