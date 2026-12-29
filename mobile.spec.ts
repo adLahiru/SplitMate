@@ -489,6 +489,10 @@ test("one sign-in download, local edits during a slow upload and cached startup"
     .locator("summary")
     .filter({ hasText: "Alex" })
     .waitFor({ timeout: 2500 });
+  await click("Invite a friend");
+  await expect(
+    page.getByRole("button", { name: "Invite a friend" }),
+  ).toBeDisabled();
   await click("Overview");
   await click("Add expense");
   await page.getByLabel("Description").fill("Lunch");
@@ -498,6 +502,8 @@ test("one sign-in download, local edits during a slow upload and cached startup"
   await expect(page.locator(".sync-review > summary")).toContainText(
     "3 pending",
   );
+  await expect(page.locator(".upload-status")).toBeVisible();
+  await expect(page.locator(".sync-review")).toBeHidden();
   expect(saves).toEqual([0]);
   release();
   await expect(page.locator(".sync-review")).toHaveCount(0);

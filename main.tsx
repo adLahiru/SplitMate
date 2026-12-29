@@ -82,6 +82,8 @@ function App() {
     again: boolean;
     download: boolean;
   } | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const navigation = useRef(0);
   const [syncError, setSyncError] = useState("");
   const justSignedIn = useRef("");
   const version = useRef(0);
@@ -240,6 +242,7 @@ function App() {
     };
   }, [run, start]);
   function navigate(p: string) {
+    navigation.current++;
     go(p);
     report("");
     share("");
@@ -257,8 +260,24 @@ function App() {
       if (!trip || !tabs.includes(page)) choose(id);
       void refresh(subject, false);
     });
+  async function invitation(
+    action: (stillHere: () => boolean) => Promise<void>,
+  ) {
+    const screen = navigation.current;
+    const stillHere = () =>
+      screen === navigation.current && currentAccount() === subject;
+    setInviting(true);
+    report("");
+    try {
+      await action(stillHere);
+    } catch (e) {
+      if (stillHere()) report(message(e));
+    } finally {
+      setInviting(false);
+    }
+  }
   function inviteMember(guest?: string) {
-    void run(async () => {
+    void invitation(async (stillHere) => {
       const email = guest
         ? prompt("Approve this guest’s Google email")?.trim()
         : undefined;
@@ -267,12 +286,14 @@ function App() {
         await sync(subject, false);
         await showLocal(subject);
       }
+      if (!stillHere()) return;
       const { token } = await api({
         action: "invite",
         trip: current,
         guest,
         email,
       });
+      if (!stillHere()) return;
       const url = location.origin + "/?invite=" + token;
       share(url);
       if (navigator.share) await navigator.share({ url });
@@ -319,6 +340,11 @@ function App() {
           {home && <img width="34" height="34" src="/icon.svg?v=2" alt="" />}
           SplitMate
         </div>
+        {data && syncing && data.pending.length > 0 && (
+          <span role="status" className="upload-status">
+            Syncing…
+          </span>
+        )}
         {data && (
           <button
             type="button"
@@ -345,7 +371,7 @@ function App() {
           Sync paused. {syncError}{" "}
           <button
             type="button"
-            disabled={!!syncing}
+            disabled={syncing}
             onClick={() => void refresh(subject)}
           >
             Retry sync
@@ -417,7 +443,7 @@ function App() {
                 <button
                   type="button"
                   aria-label="Sync"
-                  disabled={!!syncing}
+                  disabled={syncing}
                   onClick={() => void refresh(subject)}
                 >
                   <RefreshCw size={17} />
@@ -476,9 +502,11 @@ function App() {
             <button
               type="button"
               className="primary"
+              disabled={inviting}
               onClick={() =>
-                run(async () => {
+                invitation(async () => {
                   await api({ action: "join", token: invite() });
+                  if (currentAccount() !== subject) return;
                   history.replaceState({}, "", "/");
                   void refresh(subject);
                 })
@@ -488,7 +516,11 @@ function App() {
             </button>
           )}
           {data.pending.length > 0 && (
-            <details className="sync-review" open={data.conflict}>
+            <details
+              className="sync-review"
+              hidden={syncing && !data.conflict && !syncError}
+              open={data.conflict}
+            >
               <summary>
                 <RefreshCw size={15} />
                 {data.pending.length} pending ·{" "}
@@ -497,7 +529,7 @@ function App() {
               {!home && (
                 <button
                   type="button"
-                  disabled={!!syncing}
+                  disabled={syncing}
                   onClick={() => void refresh(subject)}
                 >
                   Sync
@@ -520,7 +552,7 @@ function App() {
                 </div>
               ))}
               <button
-                disabled={!!syncing}
+                disabled={syncing}
                 type="button"
                 onClick={() =>
                   run(async () => {
@@ -539,7 +571,7 @@ function App() {
                 Retry on latest version
               </button>
               <button
-                disabled={!!syncing}
+                disabled={syncing}
                 type="button"
                 onClick={() =>
                   run(async () => {
@@ -913,6 +945,7 @@ function App() {
                           {admin && p.guest && (
                             <button
                               type="button"
+                              disabled={inviting}
                               onClick={() => inviteMember(i)}
                             >
                               Invite to claim guest
@@ -977,15 +1010,20 @@ function App() {
                       </form>
 
                       <div className="invite-actions">
-                        <button type="button" onClick={() => inviteMember()}>
+                        <button
+                          type="button"
+                          disabled={inviting}
+                          onClick={() => inviteMember()}
+                        >
                           <UserRoundPlus size={17} /> Invite a friend
                         </button>
                         <button
                           type="button"
+                          disabled={inviting}
                           onClick={() =>
-                            run(async () => {
+                            invitation(async (stillHere) => {
                               await api({ action: "revoke", trip: current });
-                              share("");
+                              if (stillHere()) share("");
                             })
                           }
                         >

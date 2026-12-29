@@ -66,6 +66,12 @@ header {
   padding: calc(9px + env(safe-area-inset-top)) 14px 9px 20px;
   min-height: 64px;
 }
+.upload-status {
+  margin-left: auto;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  font-weight: 600;
+}
 header img {
   border: 2px solid white;
   border-radius: 11px;
