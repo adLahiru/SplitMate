@@ -65,25 +65,28 @@ export async function read(subject: string) {
     subject && subject === currentAccount(),
     "Sign in with Google to continue",
   );
-  const profile = await profiles.get(subject);
-  check(profile, "Sign in to continue");
-  const pending = await queue.where({ subject }).toArray();
-  const view = structuredClone(profile);
-  let conflict = false;
-  for (const p of pending) {
-    try {
-      apply(view.trips, p);
-    } catch {
-      conflict = true;
-      break;
+  // Read the server snapshot and its unsent edits at the same point in time.
+  return db.transaction("r", profiles, queue, async () => {
+    const profile = await profiles.get(subject);
+    check(profile, "Sign in to continue");
+    const pending = await queue.where({ subject }).toArray();
+    const view = pending.length ? structuredClone(profile) : profile;
+    let conflict = false;
+    for (const p of pending) {
+      try {
+        apply(view.trips, p);
+      } catch {
+        conflict = true;
+        break;
+      }
     }
-  }
-  return {
-    ...(conflict ? profile : view),
-    pending,
-    conflict,
-    legacyCount: (await profiles.get(legacy))?.trips.length || 0,
-  };
+    return {
+      ...(conflict ? profile : view),
+      pending,
+      conflict,
+      legacyCount: (await profiles.get(legacy))?.trips.length || 0,
+    };
+  });
 }
 export async function login(token: string) {
   check(token, "Google sign-in required");
@@ -129,9 +132,13 @@ export async function importLegacy(subject: string) {
 async function reconcile(profile: Profile) {
   await db.transaction("rw", profiles, queue, async () => {
     const pending = await queue.where({ subject: profile.subject }).toArray();
-    for (const p of pending)
-      if (profile.trips.some((t) => t.entries.some((e) => e.id === p.id)))
-        await queue.delete(p.sequence as number);
+    if (pending.length) {
+      const confirmed = new Set(
+        profile.trips.flatMap((t) => t.entries.map((e) => e.id)),
+      );
+      for (const p of pending)
+        if (confirmed.has(p.id)) await queue.delete(p.sequence as number);
+    }
     await profiles.put({ ...profile, last: Date.now() });
   });
 }
@@ -161,34 +168,82 @@ export async function save(
     await queue.add(p);
   });
 }
-export async function sync(subject: string) {
-  check(subject && subject === currentAccount(), "Sign in again to sync");
-  await navigator.locks.request("sync-" + subject, async () => {
-    const pending = await queue.where({ subject }).toArray();
-    try {
-      for (const p of pending) {
-        check(currentAccount() === subject);
-        await api({ ...p, action: "save" });
-      }
-    } finally {
-      const profile: Profile = await api({ action: "list" });
-      check(profile.subject === subject);
-      await reconcile(profile);
-    }
-  });
-}
-export async function review(subject: string, retry: boolean) {
+// Another edit may be queued while the request is in flight. Promote only
+// the acknowledged operations, atomically with removing them from the queue.
+async function acknowledge(
+  subject: string,
+  pending: (Pending & { sequence?: number })[],
+) {
   await db.transaction("rw", profiles, queue, async () => {
     const profile = await profiles.get(subject);
     check(profile);
-    for (const p of await queue.where({ subject }).toArray()) {
-      if (!retry) {
-        await queue.delete(p.sequence as number);
-        continue;
-      }
-      p.base = profile.trips.find((t) => t.trip === p.trip)?.revision ?? 0;
+    for (const p of pending) {
+      if (p.sequence === undefined || !(await queue.get(p.sequence))) continue;
       apply(profile.trips, p);
-      await queue.put(p);
+      await queue.delete(p.sequence);
     }
+    await profiles.put(profile);
+  });
+}
+export async function sync(subject: string, pull = true) {
+  const device = localStorage.getItem("deviceKey");
+  function active() {
+    check(
+      subject &&
+        currentAccount() === subject &&
+        device === localStorage.getItem("deviceKey"),
+      "Sign in again to sync",
+    );
+  }
+  async function download() {
+    active();
+    const profile: Profile = await api({ action: "list" }, undefined, device);
+    active();
+    check(profile.subject === subject);
+    await reconcile(profile);
+  }
+  active();
+  await navigator.locks.request(`sync-${subject}`, async () => {
+    active();
+    const pending = await queue.where({ subject }).toArray();
+    if (pending.length) {
+      try {
+        for (const p of pending) {
+          active();
+          const { revision } = await api(
+            { ...p, action: "save" },
+            undefined,
+            device,
+          );
+          check(revision === p.base + 1, "Unexpected trip revision");
+        }
+        active();
+        await acknowledge(subject, pending);
+      } catch (error) {
+        // A lost response can hide a committed operation. Reconcile by
+        // operation ID before offering a retry or showing a conflict.
+        if (navigator.onLine) await download();
+        throw error;
+      }
+    }
+    if (pull) await download();
+  });
+}
+export async function review(subject: string, retry: boolean) {
+  return navigator.locks.request(`sync-${subject}`, async () => {
+    check(subject === currentAccount());
+    await db.transaction("rw", profiles, queue, async () => {
+      const profile = await profiles.get(subject);
+      check(profile);
+      for (const p of await queue.where({ subject }).toArray()) {
+        if (!retry) {
+          await queue.delete(p.sequence as number);
+          continue;
+        }
+        p.base = profile.trips.find((t) => t.trip === p.trip)?.revision ?? 0;
+        apply(profile.trips, p);
+        await queue.put(p);
+      }
+    });
   });
 }

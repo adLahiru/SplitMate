@@ -415,3 +415,152 @@ test("compact actions and custom transfers on narrow phones", async ({
   await click("Fund");
   await fits();
 });
+
+test("one sign-in download, local edits during a slow upload and cached startup", async ({
+  page,
+}) => {
+  await mockGoogle(page, "Taylor");
+  let lists = 0;
+  const saves: number[] = [];
+  let release!: () => void;
+  const slow = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let resume!: () => void;
+  const slowRefresh = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const entries: unknown[] = [];
+  let trip = "";
+  await page.route("**/api/sync", async (route) => {
+    const req = route.request();
+    if (req.method() === "GET") return route.fallback();
+    const body = req.postDataJSON();
+    if (body.action === "list") {
+      lists++;
+      if (lists > 1) await slowRefresh;
+      return route.fulfill({
+        json: {
+          subject: "account-1",
+          name: "Taylor",
+          admitted: true,
+          trips: trip
+            ? [{ trip, me: trip, entries, revision: entries.length }]
+            : [],
+        },
+      });
+    }
+    saves.push(body.base);
+    if (!body.base) await slow;
+    trip = body.trip;
+    entries.push({ id: body.id, c: body.c, actor: body.actor });
+    return route.fulfill({ json: { revision: entries.length } });
+  });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click({ timeout: 2500 });
+  await page.goto("http://localhost:4191");
+  await click("Continue with Google");
+  await click("New trip");
+  await page.getByLabel("Trip name").fill("Haputale");
+  await click("Create trip");
+  await expect.poll(() => saves).toEqual([0]);
+  await click("People");
+  await page.getByLabel("Guest name").fill("Alex");
+  await click("Add guest");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Alex" })
+    .waitFor({ timeout: 2500 });
+  await click("Overview");
+  await click("Add expense");
+  await page.getByLabel("Description").fill("Lunch");
+  await page.getByLabel("Taylor", { exact: true }).first().fill("200");
+  await click("Save expense · Rs. 200");
+  await expect(page.locator(".hero")).toContainText("Rs. 100");
+  await expect(page.locator(".sync-review > summary")).toContainText(
+    "3 pending",
+  );
+  expect(saves).toEqual([0]);
+  release();
+  await expect(page.locator(".sync-review")).toHaveCount(0);
+  expect(saves).toEqual([0, 1, 2]);
+  expect(lists).toBe(1);
+  await page.reload();
+  await expect.poll(() => lists).toBe(2);
+  await page.locator(".card").click({ timeout: 2500 });
+  await expect(page.locator(".hero")).toContainText("Rs. 100");
+  await click("Add expense");
+  await page.getByLabel("Description").fill("Next lunch");
+  const loaded = page.waitForResponse(
+    (r) => r.url().endsWith("/api/sync") && r.request().method() === "POST",
+  );
+  resume();
+  await loaded;
+  await expect(page.getByLabel("Description")).toHaveValue("Next lunch");
+});
+
+test("a remote edit preserves the queued change for explicit review", async ({
+  page,
+}) => {
+  await mockGoogle(page, "Taylor");
+  const trip = crypto.randomUUID();
+  const entries = [
+    {
+      id: crypto.randomUUID(),
+      actor: trip,
+      c: { type: "create", name: "Taylor", label: "Ella", date: "2026-12-29" },
+    },
+  ];
+  const requests: string[] = [];
+  await page.route("**/api/sync", async (route) => {
+    const req = route.request();
+    if (req.method() === "GET") return route.fallback();
+    const body = req.postDataJSON();
+    if (body.action === "list")
+      return route.fulfill({
+        json: {
+          subject: "account-1",
+          name: "Taylor",
+          admitted: true,
+          trips: [{ trip, me: trip, revision: entries.length, entries }],
+        },
+      });
+    requests.push(body.id);
+    if (requests.length === 1) {
+      entries.push({
+        id: crypto.randomUUID(),
+        actor: trip,
+        c: { ...body.c, name: "Sam" },
+      });
+      return route.fulfill({
+        status: 409,
+        json: { error: "Revision changed. Review your edit." },
+      });
+    }
+    expect(body.base).toBe(2);
+    entries.push({ id: body.id, actor: trip, c: body.c });
+    return route.fulfill({ json: { revision: 3 } });
+  });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("http://localhost:4191");
+  await click("Continue with Google");
+  await page.locator(".card").click();
+  await click("People");
+  await page.getByLabel("Guest name").fill("Alex");
+  await click("Add guest");
+  await expect(page.locator(".sync-review > summary")).toContainText(
+    "Review conflict",
+  );
+  await expect(
+    page.locator("summary").filter({ hasText: "Sam" }),
+  ).toBeVisible();
+  await expect(page.locator(".pending-line")).toContainText("Alex");
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Retry on latest version");
+  await expect(page.locator(".sync-review")).toHaveCount(0);
+  await expect(
+    page.locator("summary").filter({ hasText: "Alex" }),
+  ).toBeVisible();
+  expect(requests).toEqual([requests[0], requests[0]]);
+});

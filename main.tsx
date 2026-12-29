@@ -1,7 +1,7 @@
 import { Settlement } from "./Settlement";
 import { Balance, Category } from "./Balance";
 import { Updates } from "./updates";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   UserRoundPlus,
@@ -75,7 +75,22 @@ function App() {
   }, []);
   const googleButton = useRef<HTMLDivElement>(null);
   const trip = data?.trips.find((t) => t.trip === current);
-  const s = trip && ledger(trip.entries);
+  const s = useMemo(() => trip && ledger(trip.entries), [trip]);
+  const [syncing, setSyncing] = useState(false);
+  const flight = useRef<{
+    id: string;
+    again: boolean;
+    download: boolean;
+  } | null>(null);
+  const [syncError, setSyncError] = useState("");
+  const justSignedIn = useRef("");
+  const version = useRef(0);
+  const showLocal = useCallback(async (id: string) => {
+    const request = ++version.current;
+    const local = await read(id);
+    if (request === version.current && currentAccount() === id) update(local);
+    return local;
+  }, []);
 
   const run = useCallback(async function run(fn: () => Promise<void>) {
     report("");
@@ -88,29 +103,63 @@ function App() {
       wait(false);
     }
   }, []);
-  const refresh = useCallback(async function refresh(id: string) {
-    try {
-      if (navigator.onLine) await sync(id);
-    } finally {
-      if (currentAccount() === id) update(await read(id));
-    }
-  }, []);
+  // Keep network work outside run(), which temporarily locks the form
+  // while a local change is being committed.
+  const refresh = useCallback(
+    async (id: string, pull = true) => {
+      if (!navigator.onLine || currentAccount() !== id) return;
+      // Edits during a request need one follow-up pass, not a backlog
+      // of full refreshes. A manual refresh still requests a download.
+      if (flight.current?.id === id) {
+        flight.current.again = true;
+        flight.current.download ||= pull;
+        return;
+      }
+      const job = { id, again: false, download: pull };
+      flight.current = job;
+      setSyncing(true);
+      try {
+        do {
+          const download = job.download;
+          job.again = false;
+          job.download = false;
+          try {
+            await sync(id, download);
+            if (currentAccount() === id) setSyncError("");
+          } finally {
+            if (currentAccount() === id) await showLocal(id);
+          }
+        } while (job.again && currentAccount() === id && navigator.onLine);
+      } catch (e) {
+        if (currentAccount() === id) setSyncError(message(e));
+      } finally {
+        if (flight.current === job) {
+          flight.current = null;
+          setSyncing(false);
+        }
+      }
+    },
+    [showLocal],
+  );
   const start = useCallback(
-    async function start(token: string) {
+    async (token: string) => {
       const id = await login(token);
+      justSignedIn.current = id;
+      setSyncError("");
       account(id);
-      if (currentAccount() === id) update(await read(id));
       open("");
       go("Overview");
-      if (subject === id) await refresh(id);
+      if (subject === id) {
+        const local = await showLocal(id);
+        if (local.pending.length) void refresh(id, false);
+      }
     },
-    [refresh, subject],
+    [refresh, showLocal, subject],
   );
   useEffect(() => {
     if (!subject) return;
     function resume() {
-      if (document.visibilityState === "visible")
-        void run(() => refresh(subject));
+      if (document.visibilityState === "visible") void refresh(subject);
     }
     window.addEventListener("online", resume);
     document.addEventListener("visibilitychange", resume);
@@ -118,19 +167,20 @@ function App() {
       window.removeEventListener("online", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [subject, run, refresh]);
+  }, [subject, refresh]);
   useEffect(() => {
-    if (subject)
-      void run(async () => {
-        const cached = await read(subject).catch(() => null);
-        if (!cached) {
-          account("");
-          return;
-        }
-        update(cached);
-        if (navigator.onLine) await refresh(subject);
+    if (!subject) return;
+    const fresh = justSignedIn.current === subject;
+    justSignedIn.current = "";
+    void showLocal(subject)
+      .then((local) => {
+        if (!fresh || local.pending.length) void refresh(subject, !fresh);
+      })
+      .catch(() => {
+        if (currentAccount() === subject) account("");
       });
-
+  }, [subject, showLocal, refresh]);
+  useEffect(() => {
     let alive = true;
     setGoogleUnavailable(false);
     function unavailable() {
@@ -188,7 +238,7 @@ function App() {
       alive = false;
       observer?.disconnect();
     };
-  }, [subject, run, refresh, start]);
+  }, [run, start]);
   function navigate(p: string) {
     go(p);
     report("");
@@ -203,9 +253,9 @@ function App() {
     run(async () => {
       const id = trip?.trip || uid();
       await save(subject, id, c, trip?.revision || 0);
-      update(await read(subject));
+      await showLocal(subject);
       if (!trip || !tabs.includes(page)) choose(id);
-      if (navigator.onLine) await refresh(subject);
+      void refresh(subject, false);
     });
   function inviteMember(guest?: string) {
     void run(async () => {
@@ -213,6 +263,10 @@ function App() {
         ? prompt("Approve this guest’s Google email")?.trim()
         : undefined;
       if (guest && !email) return;
+      if (data?.pending.length) {
+        await sync(subject, false);
+        await showLocal(subject);
+      }
       const { token } = await api({
         action: "invite",
         trip: current,
@@ -228,13 +282,18 @@ function App() {
   const name = (i: string) => s?.people[i]?.name || "Fund";
   const admin = me === s?.owner,
     keeper = me === s?.keeper;
-  const cards =
-    data?.trips
-      .map((t) => ({ ...t, ...ledger(t.entries) }))
-      .filter((t) => t.closed === archive) || [];
+  const home = !s && page !== "New";
+  const cards = useMemo(
+    () =>
+      home
+        ? data?.trips
+            .map((t) => ({ ...t, ...ledger(t.entries) }))
+            .filter((t) => t.closed === archive) || []
+        : [],
+    [home, data?.trips, archive],
+  );
   const owed = cards.reduce((v, t) => v + Math.max(0, t.net[t.me]), 0);
   const due = cards.reduce((v, t) => v + Math.max(0, -t.net[t.me]), 0);
-  const home = !s && page !== "New";
   const [section, target] = page.split(":");
   return (
     <main
@@ -267,6 +326,10 @@ function App() {
             aria-label="Sign out"
             onClick={() => {
               logout();
+              flight.current = null;
+              setSyncing(false);
+              justSignedIn.current = "";
+              setSyncError("");
               account("");
               update(undefined);
               choose("");
@@ -277,8 +340,27 @@ function App() {
         )}
       </header>
       <Updates busy={busy} />
+      {subject && syncError && (
+        <aside role="alert">
+          Sync paused. {syncError}{" "}
+          <button
+            type="button"
+            disabled={!!syncing}
+            onClick={() => void refresh(subject)}
+          >
+            Retry sync
+          </button>{" "}
+          <button type="button" onClick={() => setSyncError("")}>
+            Dismiss
+          </button>
+        </aside>
+      )}
       {subject && (
-        <div className="google-login" ref={googleButton} hidden={!error} />
+        <div
+          className="google-login"
+          ref={googleButton}
+          hidden={!error && !syncError.includes("Sign in")}
+        />
       )}
       {error && (
         <aside role="alert">
@@ -327,13 +409,16 @@ function App() {
                 </strong>
                 {data.pending.length
                   ? data.pending.length + " pending · provisional"
-                  : "Last sync " + new Date(data.last || 0).toLocaleString()}
+                  : syncing
+                    ? "Syncing…"
+                    : "Last sync " + new Date(data.last || 0).toLocaleString()}
               </div>
               <div className="inline">
                 <button
                   type="button"
                   aria-label="Sync"
-                  onClick={() => run(() => refresh(subject))}
+                  disabled={!!syncing}
+                  onClick={() => void refresh(subject)}
                 >
                   <RefreshCw size={17} />
                 </button>
@@ -378,7 +463,8 @@ function App() {
                   )
                     void run(async () => {
                       await importLegacy(subject);
-                      await refresh(subject);
+                      await showLocal(subject);
+                      void refresh(subject, false);
                     });
                 }}
               >
@@ -394,7 +480,7 @@ function App() {
                 run(async () => {
                   await api({ action: "join", token: invite() });
                   history.replaceState({}, "", "/");
-                  await refresh(subject);
+                  void refresh(subject);
                 })
               }
             >
@@ -411,7 +497,8 @@ function App() {
               {!home && (
                 <button
                   type="button"
-                  onClick={() => run(() => refresh(subject))}
+                  disabled={!!syncing}
+                  onClick={() => void refresh(subject)}
                 >
                   Sync
                 </button>
@@ -433,6 +520,7 @@ function App() {
                 </div>
               ))}
               <button
+                disabled={!!syncing}
                 type="button"
                 onClick={() =>
                   run(async () => {
@@ -442,7 +530,8 @@ function App() {
                       )
                     ) {
                       await review(subject, true);
-                      await refresh(subject);
+                      await showLocal(subject);
+                      void refresh(subject, false);
                     }
                   })
                 }
@@ -450,12 +539,13 @@ function App() {
                 Retry on latest version
               </button>
               <button
+                disabled={!!syncing}
                 type="button"
                 onClick={() =>
                   run(async () => {
                     if (confirm("Discard all unsynced edits?")) {
                       await review(subject, false);
-                      update(await read(subject));
+                      await showLocal(subject);
                     }
                   })
                 }

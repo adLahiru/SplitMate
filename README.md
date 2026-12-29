@@ -33,7 +33,9 @@ If you opened a link inside a messaging app, open it in Chrome first. You can al
 
 ### Before going offline
 
-Open your shared trip online, tap **Sync** and check **Last sync**. Try reopening the app in airplane mode before you travel. Once connected again, open SplitMate, sign in again if prompted and tap **Sync**. If edits are still pending, open **Review pending edits**.
+The first Google sign-in downloads all trips you can access. Once signed in, SplitMate opens the saved copy and checks the server in the background. Changes are saved on this device first. A pending edit still needs to reach the server before other members can see it.
+
+Tap **Sync** on the trips screen and check **Last sync** before leaving coverage. Try reopening the app in airplane mode before you travel. When you reconnect or return to the app, SplitMate retries pending changes and checks for updates. If sync pauses, tap **Retry sync** or sign in again if prompted. If edits are still pending, open **Review pending edits**.
 
 **Keep your data safe.** Clearing site data can erase device-only trips and unsynced changes. Use **Export JSON** to save a private copy before clearing storage. SplitMate cannot import that file yet.
 
