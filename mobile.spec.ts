@@ -118,7 +118,7 @@ test("Home Screen metadata and install icons identify SplitMate", async ({
     expect(actual).toEqual({
       size: sizes,
       background: [11, 165, 116, 255],
-      dot: [30, 64, 175, 255],
+      dot: [255, 255, 255, 255],
     });
   }
 });

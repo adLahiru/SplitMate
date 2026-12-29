@@ -337,7 +337,7 @@ function App() {
               <ArrowLeft />
             </button>
           )}
-          {home && <img width="34" height="34" src="/icon.svg?v=2" alt="" />}
+          {home && <img width="34" height="34" src="/icon.svg?v=3" alt="" />}
           SplitMate
         </div>
         {data && syncing && data.pending.length > 0 && (
